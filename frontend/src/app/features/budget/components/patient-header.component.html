@@ -1,0 +1,91 @@
+<section class="card relative overflow-hidden p-5 sm:p-6 print-full">
+  <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/5 blur-3xl"></div>
+
+  <div class="relative flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+      <div class="relative shrink-0">
+        <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary-container font-display text-[20px] font-bold text-white shadow-sm ring-2 ring-surface-container">
+          {{ budget().patient.initials }}
+        </div>
+        @if (isApproved()) {
+          <span class="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-mint-dark text-white shadow-sm ring-2 ring-surface-lowest">
+            <span class="material-symbols-outlined text-[14px]">verified</span>
+          </span>
+        }
+      </div>
+
+      <div class="min-w-0 space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="font-display text-[22px] font-semibold tracking-[-0.01em] text-ink sm:text-[24px]">
+            {{ budget().patient.full_name }}
+          </h2>
+          <span class="rounded-lg bg-surface-low px-2.5 py-1 text-[11px] font-medium text-muted">
+            C.I. {{ budget().patient.document_number }}
+          </span>
+          @if (isApproved()) {
+            <span class="pill bg-mint-soft text-mint-dark">
+              <span class="material-symbols-outlined text-[13px]">check_circle</span>
+              Aprobado por el Paciente
+            </span>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted">
+          <span class="flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px] text-primary">tag</span>
+            Presupuesto
+            <strong class="ml-0.5 font-semibold text-ink">{{ budget().code }}</strong>
+          </span>
+          <span class="hidden h-1 w-1 rounded-full bg-outline-soft sm:block"></span>
+          <span class="flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]">event_repeat</span>
+            @if (validDays() !== null) {
+              Vigencia:
+              <span class="font-semibold text-ink">{{ validDays() }} días</span>
+              <span class="text-outline">(expira {{ budget().valid_until | dateShort }})</span>
+            } @else {
+              Sin vigencia definida
+            }
+          </span>
+          <span class="hidden h-1 w-1 rounded-full bg-outline-soft sm:block"></span>
+          <span class="flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px] text-primary">medical_services</span>
+            Tratante:
+            <span class="font-medium text-ink">{{ budget().professional?.full_name ?? 'Equipo clínico' }}</span>
+          </span>
+          @if (budget().coverage_name) {
+            <span class="hidden h-1 w-1 rounded-full bg-outline-soft sm:block"></span>
+            <span class="flex items-center gap-1 font-medium text-mint-dark">
+              <span class="material-symbols-outlined text-[15px]">shield</span>
+              {{ budget().coverage_name }} ({{ budget().coverage_percent }}%)
+            </span>
+          }
+        </div>
+
+        @if (budget().patient.allergies) {
+          <div class="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-coral/20 bg-coral-soft px-2.5 py-1 text-[10px] font-semibold text-coral-dark">
+            <span class="material-symbols-outlined text-[14px]">warning</span>
+            Alergia: {{ budget().patient.allergies }}
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="flex shrink-0 flex-wrap items-stretch gap-2 rounded-xl bg-surface-low p-2.5 sm:flex-nowrap sm:gap-3 sm:p-3.5">
+      <div class="min-w-[124px] flex-1 rounded-lg bg-surface-lowest px-3 py-2 shadow-sm">
+        <p class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Total Presupuesto</p>
+        <p class="mt-0.5 font-display text-[17px] font-bold tracking-tight text-ink">{{ budget().summary.total | bs }}</p>
+      </div>
+      <div class="min-w-[112px] flex-1 rounded-lg bg-mint-soft px-3 py-2">
+        <p class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.06em] text-mint-dark">
+          Abonado ({{ budget().summary.paid_percent }}%)
+        </p>
+        <p class="mt-0.5 font-display text-[17px] font-bold tracking-tight text-mint-dark">{{ budget().summary.paid_total | bs }}</p>
+      </div>
+      <div class="min-w-[102px] flex-1 rounded-lg bg-coral-soft px-3 py-2">
+        <p class="whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.06em] text-coral-dark">Por Cobrar</p>
+        <p class="mt-0.5 font-display text-[17px] font-bold tracking-tight text-coral-dark">{{ budget().summary.balance | bs }}</p>
+      </div>
+    </div>
+  </div>
+</section>

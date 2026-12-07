@@ -1,0 +1,96 @@
+<div class="card space-y-4 p-5">
+  <div class="space-y-1">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-primary">Arancelario {{ currentYear }}</span>
+      <span class="rounded bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-bold text-primary">{{ total() }} códigos</span>
+    </div>
+    <h3 class="font-display text-[16px] font-semibold text-ink">Catálogo Rápido de Precios</h3>
+    <p class="text-[10px] text-muted">Búsqueda directa para adjuntar al presupuesto activo</p>
+  </div>
+
+  <div class="relative">
+    <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[17px] text-muted">search</span>
+    <input
+      id="catalog-search"
+      type="search"
+      [formControl]="searchControl()"
+      class="h-9 w-full rounded-xl bg-surface-low py-2 pl-9 pr-3 text-[11px] text-ink outline-none transition placeholder:text-outline focus:ring-2 focus:ring-primary/20"
+      placeholder="Buscar por código (ej. D2391) o nombre..."
+      autocomplete="off"
+    />
+  </div>
+
+  <div class="flex flex-wrap gap-1">
+    @for (chip of categories; track chip.value) {
+      <button
+        type="button"
+        class="rounded-lg px-2 py-1 text-[9px] font-semibold transition-colors"
+        [ngClass]="
+          category() === chip.value
+            ? 'bg-primary text-white shadow-sm'
+            : 'bg-surface-low text-muted hover:bg-surface-container'
+        "
+        (click)="categoryChange.emit(chip.value)"
+      >
+        {{ chip.label }}
+      </button>
+    }
+  </div>
+
+  <div class="max-h-[410px] space-y-2 overflow-y-auto pr-0.5">
+    @if (loading()) {
+      @for (row of skeletons; track row) {
+        <div class="animate-pulse rounded-xl bg-surface-low p-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="w-full space-y-1.5">
+              <div class="h-2.5 w-3/4 rounded bg-surface-highest"></div>
+              <div class="h-2 w-1/2 rounded bg-surface-high"></div>
+            </div>
+            <div class="h-7 w-16 rounded-lg bg-surface-highest"></div>
+          </div>
+        </div>
+      }
+    } @else {
+      @for (treatment of treatments(); track treatment.id) {
+        <div class="group flex items-center justify-between gap-3 rounded-xl bg-surface-low p-3 transition-all hover:bg-surface-high/60">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-mono text-[10px] font-bold text-primary">{{ treatment.code }}</span>
+              <span class="truncate text-[11px] font-semibold text-ink transition-colors group-hover:text-primary">{{ treatment.name }}</span>
+            </div>
+            <span class="block truncate text-[10px] text-muted">Especialidad: {{ treatment.category_display }}</span>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <span class="font-mono text-[11px] font-bold text-ink">{{ treatment.price | bs }}</span>
+            <button
+              type="button"
+              class="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-lowest text-primary shadow-sm transition-colors hover:bg-primary hover:text-white disabled:cursor-wait disabled:opacity-50"
+              [disabled]="addingId() === treatment.id"
+              [attr.aria-label]="'Agregar ' + treatment.name"
+              (click)="add.emit(treatment)"
+            >
+              @if (addingId() === treatment.id) {
+                <span class="h-3 w-3 animate-spin rounded-full border border-primary/30 border-t-primary"></span>
+              } @else {
+                <span class="material-symbols-outlined text-[16px]">add</span>
+              }
+            </button>
+          </div>
+        </div>
+      } @empty {
+        <div class="rounded-xl bg-surface-low px-4 py-8 text-center">
+          <span class="material-symbols-outlined text-[26px] text-outline-soft">search_off</span>
+          <p class="mt-1 text-[11px] font-semibold text-muted">No se encontraron aranceles</p>
+          <p class="mt-0.5 text-[10px] text-outline">Prueba con otro código o categoría.</p>
+        </div>
+      }
+    }
+  </div>
+
+  <div class="pt-1">
+    <button type="button" class="flex w-full items-center justify-center gap-1.5 rounded-xl bg-surface-low py-2 text-[10px] font-semibold text-primary transition-colors hover:bg-surface-container" (click)="manage.emit()">
+      <span class="material-symbols-outlined text-[16px]">tune</span>
+      Administrar Aranceles Clínicos
+    </button>
+  </div>
+</div>

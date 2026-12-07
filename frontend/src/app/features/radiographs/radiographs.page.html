@@ -1,0 +1,709 @@
+<div class="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-6 sm:px-6">
+  <!-- Header -->
+  <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">Gestión clínica</span>
+        <span class="text-[10px] text-outline">/</span>
+        <span class="text-[10px] font-semibold text-primary">Radiografías &amp; Archivos</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="font-display text-[24px] font-bold tracking-[-0.02em] text-ink sm:text-[28px]">
+          Radiografías &amp; Archivos
+        </h1>
+        <span class="rounded-full bg-surface-high px-2.5 py-0.5 font-mono text-[10px] font-semibold text-primary">
+          Imagenología
+        </span>
+      </div>
+      <p class="max-w-2xl text-[12px] leading-5 text-muted">
+        Sube rayos X y documentos, asígnalos a un paciente y a una pieza dental FDI, y revísalos
+        en el visor clínico con zoom.
+      </p>
+    </div>
+
+    <div class="no-print flex flex-wrap items-center gap-2.5">
+      <button type="button" class="btn-secondary" (click)="loadAll()" [disabled]="loading()">
+        <span class="material-symbols-outlined text-[18px] text-primary" [class.animate-spin]="loading()">
+          refresh
+        </span>
+        Actualizar
+      </button>
+      <button type="button" class="btn-primary" (click)="openUpload()">
+        <span class="material-symbols-outlined text-[18px]">upload</span>
+        + Subir estudio
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <div class="card flex items-center gap-3 p-4">
+      <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+        <span class="material-symbols-outlined text-[23px]">perm_media</span>
+      </span>
+      <div class="min-w-0">
+        <p class="label">Estudios totales</p>
+        <p class="font-display text-[22px] font-bold leading-tight text-ink">{{ totalCount() }}</p>
+      </div>
+    </div>
+
+    <div class="card flex items-center gap-3 p-4">
+      <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky/10 text-sky">
+        <span class="material-symbols-outlined text-[23px]">groups</span>
+      </span>
+      <div class="min-w-0">
+        <p class="label">Pacientes</p>
+        <p class="font-display text-[22px] font-bold leading-tight text-ink">{{ patientCount() }}</p>
+      </div>
+    </div>
+
+    <div class="card flex items-center gap-3 p-4">
+      <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-mint-soft text-mint-dark">
+        <span class="material-symbols-outlined text-[23px]">event_available</span>
+      </span>
+      <div class="min-w-0">
+        <p class="label">Último estudio</p>
+        @if (latest(); as last) {
+          <p class="truncate font-display text-[14px] font-bold leading-tight text-ink">
+            {{ last.taken_at | dateShort }}
+          </p>
+          <p class="truncate text-[10px] text-muted">{{ last.study_type_display }}</p>
+        } @else {
+          <p class="font-display text-[15px] font-bold leading-tight text-ink">Sin registros</p>
+        }
+      </div>
+    </div>
+
+    <div class="card flex items-center gap-3 p-4">
+      <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet/10 text-violet">
+        <span class="material-symbols-outlined text-[23px]">category</span>
+      </span>
+      <div class="min-w-0">
+        <p class="label">Tipos registrados</p>
+        <p class="font-display text-[22px] font-bold leading-tight text-ink">{{ typeCount() }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="card no-print p-3 sm:p-4">
+    <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+      <div class="flex flex-wrap items-center gap-1.5">
+        @for (filter of filters; track filter.id) {
+          <button
+            type="button"
+            class="flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-semibold transition-all"
+            [ngClass]="
+              typeFilter() === filter.id
+                ? 'bg-primary text-white shadow-sm'
+                : 'text-muted hover:bg-surface-container hover:text-ink'
+            "
+            (click)="setType(filter.id)"
+          >
+            <span class="material-symbols-outlined text-[16px]">{{ filter.icon }}</span>
+            <span>{{ filter.label }}</span>
+            <span
+              class="rounded-full px-1.5 py-0.5 text-[9px] font-bold"
+              [ngClass]="typeFilter() === filter.id ? 'bg-white/20 text-white' : 'bg-surface-container text-muted'"
+            >
+              {{ countFor(filter.id) }}
+            </span>
+          </button>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <label
+          class="flex h-[40px] items-center gap-2 rounded-lg border border-outline-soft/70 bg-surface-lowest px-3 transition focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/10"
+        >
+          <span class="material-symbols-outlined text-[18px] text-outline">search</span>
+          <input
+            type="search"
+            [formControl]="searchControl"
+            class="w-full bg-transparent text-[12px] text-ink placeholder:text-outline focus:outline-none sm:w-48"
+            placeholder="Buscar estudio o paciente…"
+          />
+        </label>
+
+        <select
+          class="field !h-[40px] sm:w-52"
+          [value]="patientFilter() ?? ''"
+          (change)="setPatientFilter($event)"
+          aria-label="Filtrar por paciente"
+        >
+          <option value="">Todos los pacientes</option>
+          @for (patient of patients(); track patient.id) {
+            <option [value]="patient.id">{{ patient.full_name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      @for (skeleton of [1, 2, 3, 4]; track skeleton) {
+        <div class="card animate-pulse overflow-hidden">
+          <div class="aspect-[4/3] bg-surface-high"></div>
+          <div class="space-y-2.5 p-4">
+            <div class="h-3.5 w-4/5 rounded bg-surface-high"></div>
+            <div class="h-3 w-3/5 rounded bg-surface-low"></div>
+            <div class="h-8 w-full rounded-lg bg-surface-low"></div>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (loadError()) {
+    <div class="card p-8 text-center">
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-coral-soft text-coral-dark">
+        <span class="material-symbols-outlined text-[30px]">cloud_off</span>
+      </div>
+      <h2 class="mt-4 font-display text-[20px] font-bold text-ink">No se pudieron cargar las radiografías</h2>
+      <p class="mx-auto mt-1.5 max-w-md text-[12px] leading-6 text-muted">{{ loadError() }}</p>
+      <div class="mt-5 flex justify-center gap-2">
+        <button type="button" class="btn-primary" (click)="loadAll()">
+          <span class="material-symbols-outlined text-[18px]">refresh</span>
+          Reintentar
+        </button>
+        <a href="/login" class="btn-secondary">Volver a iniciar sesión</a>
+      </div>
+    </div>
+  } @else if (!radiographs().length) {
+    <div class="card px-6 py-12 text-center">
+      <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+        <span class="material-symbols-outlined text-[34px]">radiology</span>
+      </div>
+      <h2 class="mt-4 font-display text-[20px] font-bold text-ink">
+        {{ hasFilters() ? 'Sin estudios con estos filtros' : 'Aún no hay radiografías registradas' }}
+      </h2>
+      <p class="mx-auto mt-1.5 max-w-md text-[12px] leading-6 text-muted">
+        @if (hasFilters()) {
+          Prueba con otro tipo de estudio, paciente o término de búsqueda.
+        } @else {
+          Sube la primera panorámica, periapical o documento del paciente. Se aceptan JPG, PNG,
+          WEBP y PDF de hasta 20 MB.
+        }
+      </p>
+      <div class="mt-5 flex flex-wrap justify-center gap-2">
+        @if (hasFilters()) {
+          <button type="button" class="btn-secondary" (click)="clearFilters()">
+            <span class="material-symbols-outlined text-[18px]">filter_alt_off</span>
+            Limpiar filtros
+          </button>
+        }
+        <button type="button" class="btn-primary" (click)="openUpload()">
+          <span class="material-symbols-outlined text-[18px]">upload</span>
+          + Subir estudio
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      @for (study of radiographs(); track study.id) {
+        <article class="card group overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+          <button
+            type="button"
+            class="relative block aspect-[4/3] w-full overflow-hidden bg-ink text-left"
+            (click)="openViewer(study)"
+            [attr.aria-label]="'Abrir ' + study.title"
+          >
+            @if (study.is_image && study.file_url) {
+              <img
+                [src]="study.file_url"
+                [alt]="study.title"
+                class="h-full w-full object-cover opacity-90 transition duration-300 group-hover:scale-[1.03] group-hover:opacity-100"
+                loading="lazy"
+              />
+            } @else {
+              <div class="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary-dark to-ink text-white/80">
+                <span class="material-symbols-outlined text-[42px]">picture_as_pdf</span>
+                <span class="line-clamp-2 px-6 text-center text-[10px] font-medium">{{ study.file_name }}</span>
+              </div>
+            }
+
+            <div class="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
+              <span class="pill shadow-sm" [ngClass]="studyTone(study.study_type)">
+                {{ study.study_type_display }}
+              </span>
+              @if (study.is_demo) {
+                <span class="pill bg-black/45 text-white/85 backdrop-blur">Demo</span>
+              }
+            </div>
+
+            <div class="absolute inset-0 flex items-center justify-center bg-ink/45 opacity-0 transition duration-200 group-hover:opacity-100">
+              <span class="flex items-center gap-2 rounded-full bg-white/95 px-3.5 py-2 text-[11px] font-semibold text-ink shadow-sm">
+                <span class="material-symbols-outlined text-[17px] text-primary">
+                  {{ study.is_image ? 'zoom_in' : 'open_in_new' }}
+                </span>
+                {{ study.is_image ? 'Ampliar estudio' : 'Abrir documento' }}
+              </span>
+            </div>
+
+            <div class="absolute bottom-3 left-3 flex gap-1.5">
+              <span class="pill bg-black/50 text-white backdrop-blur">{{ study.tooth_display }}</span>
+              <span class="pill bg-black/50 text-white/80 backdrop-blur">{{ study.file_size_display }}</span>
+            </div>
+          </button>
+
+          <div class="space-y-2.5 p-4">
+            <div>
+              <h3 class="line-clamp-2 font-display text-[13px] font-bold leading-snug text-ink">
+                {{ study.title }}
+              </h3>
+              <p class="mt-1 flex items-center gap-1.5 truncate text-[11px] text-muted">
+                <span class="material-symbols-outlined text-[14px] text-primary">person</span>
+                <span class="truncate">{{ study.patient_name }} · C.I. {{ study.patient_document }}</span>
+              </p>
+            </div>
+
+            <div class="flex items-center justify-between border-t border-surface-high/70 pt-2.5 text-[10px] text-muted">
+              <span class="flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px]">event</span>
+                {{ study.taken_at | dateShort }}
+              </span>
+              <span class="flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px]">{{ studyIcon(study.study_type) }}</span>
+                {{ study.uploaded_by_name }}
+              </span>
+            </div>
+
+            <div class="flex gap-1.5">
+              <button type="button" class="btn-secondary flex-1 !py-1.5 !text-[11px]" (click)="openViewer(study)">
+                <span class="material-symbols-outlined text-[16px] text-primary">visibility</span>
+                Ver estudio
+              </button>
+              <button
+                type="button"
+                class="btn-ghost !px-2.5 !py-1.5 text-coral-dark hover:bg-coral-soft"
+                title="Eliminar estudio"
+                aria-label="Eliminar estudio"
+                (click)="openViewer(study); askDelete()"
+              >
+                <span class="material-symbols-outlined text-[17px]">delete</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2 rounded-2xl bg-surface-low px-4 py-3 text-[9px] text-muted sm:flex-row sm:items-center sm:justify-between">
+      <span class="flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-[14px] text-primary">verified_user</span>
+        Imágenes clínicas protegidas. Solo personal autorizado de la clínica puede consultarlas.
+      </span>
+      <span class="flex flex-wrap items-center gap-1.5">
+        <span>{{ radiographs().length }} estudios en pantalla</span>
+        <span class="h-1 w-1 rounded-full bg-outline-soft"></span>
+        <span>Piezas en nomenclatura FDI</span>
+      </span>
+    </div>
+  }
+</div>
+
+<!-- Upload modal -->
+@if (uploadOpen()) {
+  <div
+    class="fixed inset-0 z-[70] flex items-end justify-center bg-ink/55 backdrop-blur-sm sm:items-center sm:p-4"
+    (click)="closeUpload()"
+  >
+    <div
+      class="flex max-h-[94vh] w-full max-w-2xl animate-fade-up flex-col overflow-hidden rounded-t-2xl bg-surface-lowest shadow-modal sm:rounded-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex shrink-0 items-start justify-between gap-3 border-b border-surface-high px-5 py-4">
+        <div class="flex items-center gap-3">
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <span class="material-symbols-outlined text-[22px]">add_photo_alternate</span>
+          </span>
+          <div>
+            <h2 class="font-display text-[17px] font-bold leading-tight text-ink">Subir estudio imagenológico</h2>
+            <p class="text-[11px] text-muted">Asocia la radiografía al paciente y a la pieza dental.</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-ink"
+          aria-label="Cerrar"
+          (click)="closeUpload()"
+        >
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <form [formGroup]="uploadForm" (ngSubmit)="submitUpload()" class="flex min-h-0 flex-1 flex-col">
+        <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          <label
+            class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-6 text-center transition"
+            [ngClass]="
+              dragActive()
+                ? 'border-primary bg-primary-soft/60'
+                : 'border-outline-soft bg-surface-low hover:border-primary/60 hover:bg-surface-container/50'
+            "
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event)"
+          >
+            <input
+              type="file"
+              class="sr-only"
+              accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf"
+              (change)="onFileInput($event)"
+            />
+
+            @if (filePreview(); as preview) {
+              <img [src]="preview" alt="Vista previa del estudio" class="max-h-40 rounded-lg object-contain shadow-sm" />
+            } @else if (file()) {
+              <span class="material-symbols-outlined text-[36px] text-primary">picture_as_pdf</span>
+            } @else {
+              <span class="material-symbols-outlined text-[34px] text-primary">cloud_upload</span>
+            }
+
+            <p class="mt-2 max-w-full truncate px-2 text-[12px] font-semibold text-ink">
+              {{ file()?.name ?? 'Arrastra aquí o haz clic para seleccionar' }}
+            </p>
+            <p class="mt-0.5 text-[10px] text-muted">JPG, PNG, WEBP o PDF · máximo 20 MB</p>
+          </label>
+
+          @if (file()) {
+            <div class="-mt-1 flex items-center justify-between text-[10px] text-muted">
+              <span class="flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px] text-mint-dark">check_circle</span>
+                Archivo listo para cargar
+              </span>
+              <button type="button" class="font-semibold text-coral-dark hover:underline" (click)="clearFile()">
+                Quitar archivo
+              </button>
+            </div>
+          }
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label class="block">
+              <span class="label mb-1.5 block">Paciente *</span>
+              <select class="field" formControlName="patient">
+                <option [ngValue]="0" disabled>Selecciona un paciente</option>
+                @for (patient of patients(); track patient.id) {
+                  <option [ngValue]="patient.id">{{ patient.full_name }} · C.I. {{ patient.document_number }}</option>
+                }
+              </select>
+              @if (submitted() && uploadForm.controls.patient.invalid) {
+                <span class="mt-1 block text-[10px] font-medium text-coral-dark">Selecciona un paciente.</span>
+              }
+            </label>
+
+            <label class="block">
+              <span class="label mb-1.5 block">Fecha del estudio</span>
+              <input type="date" class="field" formControlName="taken_at" />
+            </label>
+
+            <label class="block sm:col-span-2">
+              <span class="label mb-1.5 block">Título del estudio *</span>
+              <input
+                type="text"
+                class="field"
+                formControlName="title"
+                maxlength="180"
+                placeholder="Ej. Periapical pieza 16 · Control endodóntico"
+              />
+              @if (submitted() && uploadForm.controls.title.invalid) {
+                <span class="mt-1 block text-[10px] font-medium text-coral-dark">Ingresa un título para el estudio.</span>
+              }
+            </label>
+
+            <label class="block">
+              <span class="label mb-1.5 block">Tipo de estudio</span>
+              <select class="field" formControlName="study_type">
+                <option value="PANORAMIC">Panorámica</option>
+                <option value="PERIAPICAL">Periapical</option>
+                <option value="BITEWING">Bitewing</option>
+                <option value="OCCLUSAL">Oclusal</option>
+                <option value="CBCT">CBCT / 3D</option>
+                <option value="OTHER">Otro estudio</option>
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="label mb-1.5 block">Pieza / región (FDI)</span>
+              <select class="field" formControlName="tooth">
+                @for (tooth of toothOptions; track tooth.value) {
+                  <option [value]="tooth.value">{{ tooth.label }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="block sm:col-span-2">
+              <span class="label mb-1.5 block">Hallazgos clínicos</span>
+              <textarea
+                class="field min-h-[70px] resize-y py-2.5"
+                formControlName="findings"
+                rows="2"
+                placeholder="Describe los hallazgos radiográficos relevantes…"
+              ></textarea>
+            </label>
+
+            <label class="block sm:col-span-2">
+              <span class="label mb-1.5 block">Observaciones</span>
+              <textarea
+                class="field min-h-[60px] resize-y py-2.5"
+                formControlName="notes"
+                rows="2"
+                placeholder="Notas internas, plan de tratamiento o contexto del estudio…"
+              ></textarea>
+            </label>
+          </div>
+
+          @if (uploadError()) {
+            <div class="rounded-lg border border-coral/20 bg-coral-soft px-3 py-2 text-[11px] font-medium text-coral-dark">
+              {{ uploadError() }}
+            </div>
+          }
+        </div>
+
+        <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-surface-high bg-surface-low px-5 py-3.5 sm:flex-row sm:justify-end">
+          <button type="button" class="btn-secondary" (click)="closeUpload()" [disabled]="uploadSaving()">
+            Cancelar
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="uploadSaving()">
+            @if (uploadSaving()) {
+              <span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+              Cargando…
+            } @else {
+              <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
+              Subir estudio
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Viewer -->
+@if (viewer(); as study) {
+  <div class="fixed inset-0 z-[80] flex flex-col bg-[#071018]">
+    <header class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-6">
+      <div class="flex min-w-0 items-center gap-3">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
+          <span class="material-symbols-outlined text-[20px]">radiology</span>
+        </span>
+        <div class="min-w-0">
+          <p class="truncate font-display text-[13px] font-semibold text-white sm:text-[14px]">
+            {{ study.title }}
+          </p>
+          <p class="truncate text-[10px] text-white/55">
+            {{ study.patient_name }} · C.I. {{ study.patient_document }} · {{ study.study_type_display }} ·
+            {{ study.tooth_display }}
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        @if (study.is_image) {
+          <button
+            type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/15 hover:text-white"
+            title="Alejar (-)"
+            aria-label="Alejar"
+            (click)="zoomOut()"
+          >
+            <span class="material-symbols-outlined text-[19px]">zoom_out</span>
+          </button>
+          <span class="hidden min-w-[46px] rounded-lg bg-white/5 px-2 py-2 text-center text-[10px] font-semibold text-white/70 sm:block">
+            {{ zoomLabel() }}
+          </span>
+          <button
+            type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/15 hover:text-white"
+            title="Acercar (+)"
+            aria-label="Acercar"
+            (click)="zoomIn()"
+          >
+            <span class="material-symbols-outlined text-[19px]">zoom_in</span>
+          </button>
+          <button
+            type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/15 hover:text-white"
+            title="Rotar 90°"
+            aria-label="Rotar"
+            (click)="rotate()"
+          >
+            <span class="material-symbols-outlined text-[19px]">rotate_right</span>
+          </button>
+          <button
+            type="button"
+            class="hidden h-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 px-2.5 text-[10px] font-semibold text-white/70 transition hover:bg-white/15 hover:text-white sm:flex"
+            title="Restablecer vista (0)"
+            (click)="resetView()"
+          >
+            Restablecer
+          </button>
+        }
+
+        <span class="mx-1 hidden h-5 w-px bg-white/10 sm:block"></span>
+
+        <button
+          type="button"
+          class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/15 hover:text-white"
+          title="Descargar"
+          aria-label="Descargar"
+          (click)="download()"
+        >
+          <span class="material-symbols-outlined text-[19px]">download</span>
+        </button>
+        <button
+          type="button"
+          class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/15 hover:text-white"
+          title="Cerrar (Esc)"
+          aria-label="Cerrar visor"
+          (click)="closeViewer()"
+        >
+          <span class="material-symbols-outlined text-[21px]">close</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_340px] lg:overflow-hidden">
+      <div class="relative flex min-h-[46vh] items-center justify-center overflow-hidden p-4 sm:p-8 lg:min-h-0">
+        @if (study.is_image && study.file_url) {
+          <img
+            [src]="study.file_url"
+            [alt]="study.title"
+            class="max-h-full max-w-full select-none object-contain transition-transform duration-150"
+            [style.transform]="'rotate(' + rotation() + 'deg) scale(' + zoom() + ')'"
+            draggable="false"
+          />
+        } @else if (pdfUrl(); as url) {
+          <iframe [src]="url" class="h-[60vh] w-full rounded-lg bg-white lg:h-full" title="Documento PDF del estudio"></iframe>
+        }
+
+        @if (radiographs().length > 1) {
+          <button
+            type="button"
+            class="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white/75 backdrop-blur transition hover:bg-black/70 hover:text-white sm:left-4"
+            title="Estudio anterior (←)"
+            aria-label="Estudio anterior"
+            (click)="step(-1)"
+          >
+            <span class="material-symbols-outlined">chevron_left</span>
+          </button>
+          <button
+            type="button"
+            class="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white/75 backdrop-blur transition hover:bg-black/70 hover:text-white sm:right-4"
+            title="Estudio siguiente (→)"
+            aria-label="Estudio siguiente"
+            (click)="step(1)"
+          >
+            <span class="material-symbols-outlined">chevron_right</span>
+          </button>
+        }
+
+        @if (study.is_image) {
+          <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[10px] font-medium text-white/65">
+            {{ zoomLabel() }} · Rótala {{ rotation() }}° · + / − para zoom
+          </div>
+        }
+      </div>
+
+      <aside class="min-h-0 overflow-y-auto border-t border-white/10 bg-[#0b1c30] p-5 text-white/80 lg:border-l lg:border-t-0">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/40">Ficha del estudio</p>
+          <span class="pill" [ngClass]="studyTone(study.study_type)">{{ study.study_type_display }}</span>
+        </div>
+
+        <dl class="mt-4 space-y-2.5 text-[11px]">
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-white/40">Paciente</dt>
+            <dd class="max-w-[190px] text-right font-semibold text-white">{{ study.patient_name }}</dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-white/40">Documento</dt>
+            <dd class="text-right text-white/80">C.I. {{ study.patient_document }}</dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-white/40">Pieza / región</dt>
+            <dd class="text-right text-white/80">{{ study.tooth_display }}</dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-white/40">Fecha</dt>
+            <dd class="text-right text-white/80">{{ study.taken_at | dateShort }}</dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="shrink-0 text-white/40">Archivo</dt>
+            <dd class="max-w-[190px] truncate text-right text-white/80" [title]="study.file_name">
+              {{ study.file_name }}
+            </dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-white/40">Tamaño</dt>
+            <dd class="text-right text-white/80">{{ study.file_size_display }}</dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-white/40">Subido por</dt>
+            <dd class="text-right text-white/80">{{ study.uploaded_by_name }}</dd>
+          </div>
+        </dl>
+
+        @if (study.findings) {
+          <div class="mt-4 rounded-xl border border-white/10 bg-white/5 p-3">
+            <p class="text-[9px] font-semibold uppercase tracking-[0.1em] text-mint">Hallazgos clínicos</p>
+            <p class="mt-1.5 text-[11px] leading-5 text-white/70">{{ study.findings }}</p>
+          </div>
+        }
+
+        @if (study.notes) {
+          <div class="mt-3 rounded-xl border border-white/10 bg-white/5 p-3">
+            <p class="text-[9px] font-semibold uppercase tracking-[0.1em] text-sky">Observaciones</p>
+            <p class="mt-1.5 text-[11px] leading-5 text-white/70">{{ study.notes }}</p>
+          </div>
+        }
+
+        <div class="mt-5 border-t border-white/10 pt-4">
+          @if (deleteConfirm()) {
+            <div class="rounded-xl border border-coral/40 bg-coral/10 p-3">
+              <p class="text-[11px] font-semibold text-white">¿Eliminar este estudio?</p>
+              <p class="mt-1 text-[10px] leading-4 text-white/60">
+                El archivo se borrará del servidor y no se podrá recuperar.
+              </p>
+              <div class="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  class="flex-1 rounded-lg border border-white/20 px-3 py-2 text-[11px] font-semibold text-white/80 transition hover:bg-white/10"
+                  (click)="cancelDelete()"
+                  [disabled]="deleting()"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  class="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-coral px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-coral-dark disabled:opacity-60"
+                  (click)="confirmDelete()"
+                  [disabled]="deleting()"
+                >
+                  <span class="material-symbols-outlined text-[16px]">delete</span>
+                  {{ deleting() ? 'Eliminando…' : 'Eliminar' }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-coral/30 px-3 py-2 text-[11px] font-semibold text-coral transition hover:bg-coral/10"
+              (click)="askDelete()"
+            >
+              <span class="material-symbols-outlined text-[16px]">delete</span>
+              Eliminar estudio
+            </button>
+          }
+
+          @if (study.is_demo) {
+            <p class="mt-3 flex items-start gap-1.5 text-[9px] leading-4 text-white/35">
+              <span class="material-symbols-outlined text-[13px]">info</span>
+              Estudio de demostración generado por el seed. Ejecuta <span class="font-mono">seed_demo</span> para
+              restaurarlo.
+            </p>
+          }
+        </div>
+      </aside>
+    </div>
+  </div>
+}

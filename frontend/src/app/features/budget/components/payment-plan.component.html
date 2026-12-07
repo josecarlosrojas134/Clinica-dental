@@ -1,0 +1,152 @@
+<div class="card space-y-6 p-5 sm:p-6 print-full">
+  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[20px] text-primary">account_balance_wallet</span>
+        <h3 class="font-display text-[16px] font-semibold text-ink">Plan de Financiamiento &amp; Pagos Parciales</h3>
+      </div>
+      <p class="mt-0.5 text-[11px] text-muted">Control de amortización, cobros pactados y comprobantes tributarios</p>
+    </div>
+    <button type="button" class="btn-primary no-print w-fit" [disabled]="saving()" (click)="registerPayment.emit(null)">
+      @if (saving()) {
+        <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+      } @else {
+        <span class="material-symbols-outlined text-[18px]">add_card</span>
+      }
+      + Registrar Nuevo Abono
+    </button>
+  </div>
+
+  <!-- Progress -->
+  <div class="space-y-2.5 rounded-xl bg-surface-low p-4">
+    <div class="flex flex-col justify-between gap-1.5 text-[10px] font-medium text-muted sm:flex-row sm:items-center">
+      <div class="flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-mint"></span>
+        <span>Pagado: <strong class="ml-1 font-mono text-[11px] text-mint-dark">{{ budget().summary.paid_total | bs }} ({{ budget().summary.paid_percent }}%)</strong></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-surface-highest"></span>
+        <span>Saldo Pendiente: <strong class="ml-1 font-mono text-[11px] text-ink">{{ budget().summary.balance | bs }} ({{ budget().summary.pending_percent }}%)</strong></span>
+      </div>
+    </div>
+    <div class="flex h-3 w-full overflow-hidden rounded-full bg-surface-high">
+      <div class="h-full rounded-l-full bg-mint transition-all duration-500" [style.width.%]="budget().summary.paid_percent"></div>
+      <div class="h-full bg-surface-highest transition-all duration-500" [style.width.%]="budget().summary.pending_percent"></div>
+    </div>
+    <div class="flex justify-between pt-1 text-[9px] text-muted">
+      <span>0% Inicial</span>
+      <span>Hito 50% Reconstrucción ({{ milestoneLabel() }})</span>
+      <span>100% Alta Clínica</span>
+    </div>
+  </div>
+
+  <!-- Installments -->
+  <div class="space-y-3">
+    <span class="label block">Cronograma de Cuotas &amp; Registro de Transacciones</span>
+
+    @for (installment of budget().installments; track installment.id) {
+      <div
+        class="flex flex-col justify-between gap-3 rounded-xl p-3.5 transition-colors md:flex-row md:items-center"
+        [ngClass]="{
+          'bg-surface-low/70 hover:bg-surface-low': installment.status === 'PAID',
+          'bg-surface-lowest border-2 border-primary/15': installment.status === 'PENDING',
+          'bg-amber-soft/40': installment.status === 'PARTIAL',
+          'bg-coral-soft/40': installment.status === 'OVERDUE'
+        }"
+      >
+        <div class="flex items-start gap-3">
+          <div
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+            [class.bg-mint-soft]="installment.status === 'PAID'"
+            [class.text-mint-dark]="installment.status === 'PAID'"
+            [class.bg-surface-high]="installment.status === 'PENDING'"
+            [class.text-primary]="installment.status === 'PENDING'"
+            [class.bg-amber-soft]="installment.status === 'PARTIAL'"
+            [class.text-amber-dark]="installment.status === 'PARTIAL'"
+            [class.bg-coral-soft]="installment.status === 'OVERDUE'"
+            [class.text-coral-dark]="installment.status === 'OVERDUE'"
+          >
+            <span class="material-symbols-outlined text-[18px]">
+              {{ installmentIcon(installment.status, installment.last_payment?.method) }}
+            </span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[12px] font-semibold text-ink">{{ installment.label }}</span>
+              @if (installment.last_payment?.reference) {
+                <span class="rounded bg-surface-container px-2 py-0.5 font-mono text-[9px] font-medium text-muted">
+                  {{ installment.last_payment?.reference }}
+                </span>
+              } @else {
+                <span class="rounded px-2 py-0.5 text-[9px] font-semibold" [ngClass]="dueTone(installment)">
+                  {{ dueLabel(installment.due_date) }}
+                </span>
+              }
+            </div>
+            <p class="mt-0.5 text-[10px] leading-4 text-muted">
+              @if (installment.last_payment) {
+                {{ installment.last_payment.paid_at | dateShort }} · {{ installment.last_payment.method_display }} · Registrado en recepción
+              } @else {
+                {{ installment.notes || ('Pactado para ' + (installment.due_date | dateShort)) }}
+              }
+            </p>
+            @if (installment.status === 'PARTIAL') {
+              <p class="mt-0.5 text-[9px] font-semibold text-amber-dark">
+                Abonado {{ installment.paid_amount | bs }} de {{ installment.amount | bs }}
+              </p>
+            }
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pl-12 md:justify-end md:pl-0">
+          <div class="text-right">
+            <span
+              class="font-mono text-[14px] font-bold"
+              [class.text-mint-dark]="installment.status === 'PAID'"
+              [class.text-ink]="installment.status !== 'PAID'"
+            >
+              {{ installment.status === 'PAID' ? '+' : '' }}{{ (installment.status === 'PAID' ? installment.paid_amount : installment.outstanding) | bs }}
+            </span>
+            @if (installment.status === 'PARTIAL') {
+              <p class="text-[9px] text-muted">Saldo {{ installment.outstanding | bs }}</p>
+            }
+          </div>
+          <span class="pill" [ngClass]="installmentStatusClass(installment.status)">
+            {{ statusLabel(installment) }}
+          </span>
+          @if (installment.status !== 'PAID') {
+            <button
+              type="button"
+              class="no-print rounded-lg border border-primary/20 bg-surface-lowest px-2 py-1 text-[9px] font-semibold text-primary transition hover:bg-primary hover:text-white"
+              (click)="registerPayment.emit(installment.id)"
+            >
+              Abonar
+            </button>
+          }
+        </div>
+      </div>
+    } @empty {
+      <div class="rounded-xl bg-surface-low px-4 py-8 text-center text-[11px] text-muted">
+        Este presupuesto aún no tiene un plan de cuotas definido.
+      </div>
+    }
+  </div>
+
+  <!-- Actions -->
+  <div class="no-print flex flex-wrap items-center justify-between gap-3 border-t border-surface-high pt-4">
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" class="flex items-center gap-2 rounded-xl bg-surface-low px-3 py-2 text-[10px] font-semibold text-ink shadow-sm transition hover:bg-surface-container" (click)="sendLink.emit()">
+        <span class="material-symbols-outlined text-[17px] text-primary">link</span>
+        Enviar recordatorio QR / transferencia (WhatsApp)
+      </button>
+      <button type="button" class="flex items-center gap-2 rounded-xl bg-surface-low px-3 py-2 text-[10px] font-semibold text-ink shadow-sm transition hover:bg-surface-container" (click)="invoice.emit()">
+        <span class="material-symbols-outlined text-[17px] text-muted">receipt</span>
+        Emitir Factura
+      </button>
+    </div>
+    <button type="button" class="flex items-center gap-1 text-[10px] font-semibold text-primary transition hover:text-primary-container" (click)="audit.emit()">
+      Ver Registro de Auditoría
+      <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+    </button>
+  </div>
+</div>

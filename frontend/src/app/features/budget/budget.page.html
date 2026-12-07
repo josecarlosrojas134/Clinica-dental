@@ -1,0 +1,186 @@
+<div class="mx-auto w-full max-w-[1400px] space-y-5 px-4 py-6 sm:px-6">
+  <!-- Header -->
+  <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">Gestión Financiera</span>
+        <span class="text-[10px] text-outline">/</span>
+        <span class="text-[10px] font-semibold text-primary">Tratamientos &amp; Presupuestos</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="font-display text-[24px] font-bold tracking-[-0.02em] text-ink sm:text-[28px]">Presupuestos y Pagos Clínicos</h1>
+        <span class="rounded-full bg-surface-high px-2.5 py-0.5 font-mono text-[10px] font-semibold text-primary">OS-v2.4 Finanzas</span>
+      </div>
+    </div>
+
+    <div class="no-print flex flex-wrap items-center gap-2.5">
+      <button type="button" class="btn-secondary" (click)="printBudget()">
+        <span class="material-symbols-outlined text-[18px] text-primary">send_to_mobile</span>
+        WhatsApp / PDF
+      </button>
+      <button type="button" class="btn-ghost bg-surface-low text-ink shadow-sm" (click)="focusCatalog()">
+        <span class="material-symbols-outlined text-[18px] text-muted">library_add</span>
+        + Procedimiento
+      </button>
+      <button type="button" class="btn-primary" (click)="newBudget()">
+        <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+        + Nuevo Presupuesto
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="no-print flex items-center gap-1.5 overflow-x-auto rounded-2xl bg-surface-low p-1.5 shadow-sm">
+    @for (tab of tabs; track tab.id) {
+      <button
+        type="button"
+        class="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[11px] font-semibold transition-all"
+        [ngClass]="
+          activeTab() === tab.id
+            ? 'bg-surface-lowest text-primary shadow-sm'
+            : 'text-muted hover:bg-surface-container hover:text-ink'
+        "
+        (click)="tabClick(tab.id)"
+      >
+        <span class="material-symbols-outlined text-[18px]">{{ tab.icon }}</span>
+        <span>{{ tab.label }}</span>
+        @if (tab.badge && activeTab() === tab.id) {
+          <span class="ml-1 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-white">{{ tab.badge }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <!-- Loading skeleton -->
+    <div class="space-y-5 animate-pulse">
+      <div class="card p-6">
+        <div class="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
+          <div class="flex items-center gap-4">
+            <div class="h-16 w-16 rounded-2xl bg-surface-high"></div>
+            <div class="space-y-2">
+              <div class="h-5 w-56 rounded bg-surface-high"></div>
+              <div class="h-3 w-80 rounded bg-surface-low"></div>
+              <div class="h-3 w-64 rounded bg-surface-low"></div>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <div class="h-14 w-28 rounded-xl bg-surface-low"></div>
+            <div class="h-14 w-28 rounded-xl bg-surface-low"></div>
+            <div class="h-14 w-28 rounded-xl bg-surface-low"></div>
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div class="space-y-5 lg:col-span-8">
+          <div class="card h-80"></div>
+          <div class="card h-96"></div>
+        </div>
+        <div class="space-y-5 lg:col-span-4">
+          <div class="card h-[420px]"></div>
+          <div class="card h-48"></div>
+        </div>
+      </div>
+    </div>
+  } @else if (loadError()) {
+    <div class="card p-8 text-center">
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-coral-soft text-coral-dark">
+        <span class="material-symbols-outlined text-[30px]">cloud_off</span>
+      </div>
+      <h2 class="mt-4 font-display text-[20px] font-bold text-ink">No se pudo cargar el presupuesto</h2>
+      <p class="mx-auto mt-1.5 max-w-md text-[12px] leading-6 text-muted">{{ loadError() }}</p>
+      <div class="mt-5 flex justify-center gap-2">
+        <button type="button" class="btn-primary" (click)="loadBudget()">
+          <span class="material-symbols-outlined text-[18px]">refresh</span>
+          Reintentar
+        </button>
+        <a href="/login" class="btn-secondary">Volver a iniciar sesión</a>
+      </div>
+    </div>
+  } @else if (budget(); as b) {
+    <app-patient-header [budget]="b" />
+
+    <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+      <div class="space-y-5 lg:col-span-8">
+        <app-items-table
+          [budget]="b"
+          [updatingItemId]="updatingItemId()"
+          (statusChange)="changeItemStatus($event)"
+        />
+
+        <app-clinical-notes [patientId]="b.patient.id" [budgetId]="b.id" />
+
+        <div id="payment-plan" class="scroll-mt-24">
+          <app-payment-plan
+            [budget]="b"
+            [saving]="paymentSaving()"
+            (registerPayment)="openPayment($event)"
+            (sendLink)="sendPaymentLink()"
+            (invoice)="emitInvoice()"
+            (audit)="showAudit()"
+          />
+        </div>
+      </div>
+
+      <div class="space-y-5 lg:col-span-4">
+        <div id="catalog-panel" class="scroll-mt-24">
+          <app-catalog-panel
+            [treatments]="catalog()"
+            [loading]="catalogLoading()"
+            [total]="catalogTotal()"
+            [searchControl]="searchControl"
+            [category]="category()"
+            [addingId]="addingId()"
+            (categoryChange)="setCategory($event)"
+            (add)="openAdd($event)"
+            (manage)="manageCatalog()"
+          />
+        </div>
+
+        @if (catalogError()) {
+          <div class="rounded-xl border border-coral/20 bg-coral-soft px-3.5 py-2.5 text-[10px] font-medium text-coral-dark">
+            No se pudo cargar el catálogo: {{ catalogError() }}
+          </div>
+        }
+
+        <app-lab-orders [budget]="b" (viewChart)="viewChart()" (view3d)="view3d()" />
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="flex flex-col gap-2 rounded-2xl bg-surface-low px-4 py-3 text-[9px] text-muted sm:flex-row sm:items-center sm:justify-between">
+      <span class="flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-[14px] text-primary">verified_user</span>
+        Transacciones protegidas con firma electrónica avanzada y cumplimiento tributario (SIAT Bolivia).
+      </span>
+      <span class="flex flex-wrap items-center gap-1.5">
+        <span>Folio DTI #8921-{{ currentYear }}</span>
+        <span class="h-1 w-1 rounded-full bg-outline-soft"></span>
+        <span>Última modificación: {{ b.audit.updated_at | dateTime }}</span>
+      </span>
+    </div>
+
+    @if (addTarget(); as treatment) {
+      <app-add-procedure-modal
+        [treatment]="treatment"
+        [budgetCode]="b.code"
+        [coveragePercent]="b.patient.insurance_discount_percent"
+        [saving]="addSaving()"
+        [serverError]="addServerError()"
+        (close)="closeAdd()"
+        (save)="saveNewItem($event)"
+      />
+    }
+
+    @if (paymentOpen()) {
+      <app-register-payment-modal
+        [budget]="b"
+        [preselectedId]="paymentPreselect()"
+        [saving]="paymentSaving()"
+        [serverError]="paymentError()"
+        (close)="closePayment()"
+        (save)="savePayment($event)"
+      />
+    }
+  }
+</div>

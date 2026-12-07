@@ -1,0 +1,254 @@
+<section class="card overflow-hidden">
+  <div class="flex flex-col gap-3 border-b border-outline-soft/30 bg-surface-low px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-center gap-3">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+        <span class="material-symbols-outlined text-[21px]">graphic_eq</span>
+      </div>
+      <div>
+        <h2 class="font-display text-[14px] font-semibold text-ink">Evolución clínica</h2>
+        <p class="text-[10px] leading-4 text-muted">
+          Dicta tus notas: se transcriben y guardan con su audio y fecha de registro.
+        </p>
+      </div>
+    </div>
+
+    <div class="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto">
+      @if (notes().length) {
+        <span class="pill col-span-2 justify-center bg-surface-container text-muted sm:col-span-1">
+          {{ notes().length }} nota(s)
+        </span>
+      }
+      <button
+        type="button"
+        class="btn-secondary justify-center"
+        (click)="toggleManual()"
+        [disabled]="recording() || processing()"
+      >
+        <span class="material-symbols-outlined text-[17px] text-muted">edit_note</span>
+        Nota manual
+      </button>
+      <button
+        type="button"
+        class="btn-primary justify-center"
+        (click)="startRecording()"
+        [disabled]="recording() || processing()"
+      >
+        <span class="material-symbols-outlined text-[18px]">mic</span>
+        Dictar nota
+      </button>
+    </div>
+  </div>
+
+  <div class="space-y-4 p-5">
+    @if (recording()) {
+      <div class="rounded-xl border border-coral/20 bg-coral-soft p-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center gap-3">
+            <span class="relative flex h-3 w-3 shrink-0">
+              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-coral opacity-75"></span>
+              <span class="relative inline-flex h-3 w-3 rounded-full bg-coral"></span>
+            </span>
+            <div>
+              <p class="text-[11px] font-bold text-coral-dark">Grabando… {{ formatDuration(elapsed()) }}</p>
+              <p class="text-[10px] leading-4 text-coral-dark/75">
+                Habla con claridad. Se detiene solo tras 3,5 s de silencio o al llegar a 3 minutos.
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="btn-secondary" (click)="cancelRecording()">Cancelar</button>
+            <button type="button" class="btn-primary" (click)="stopRecording()">
+              <span class="material-symbols-outlined text-[18px]">stop_circle</span>
+              Detener y guardar
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 flex h-8 items-end gap-1" aria-hidden="true">
+          @for (bar of waveBars; track $index) {
+            <span
+              class="w-full animate-pulse rounded-full bg-coral/40"
+              [style.height.%]="bar"
+              [style.animation-delay]="($index * 55) + 'ms'"
+            ></span>
+          }
+        </div>
+      </div>
+    }
+
+    @if (processing()) {
+      <div class="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary-soft px-4 py-3">
+        <span class="h-4 w-4 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
+        <div>
+          <p class="text-[11px] font-semibold text-primary">Transcribiendo con Whisper local…</p>
+          <p class="text-[10px] text-primary/75">El audio no sale de la clínica. Esto puede tardar unos segundos.</p>
+        </div>
+      </div>
+    }
+
+    @if (recordingError()) {
+      <div class="flex flex-col gap-3 rounded-xl border border-coral/20 bg-coral-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-[11px] font-medium leading-5 text-coral-dark">{{ recordingError() }}</p>
+        @if (lastBlob()) {
+          <button type="button" class="btn-secondary shrink-0" (click)="retryUpload()" [disabled]="processing()">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            Reintentar
+          </button>
+        }
+      </div>
+    }
+
+    @if (showManual()) {
+      <div class="rounded-xl border border-primary/20 bg-primary-soft/60 p-4">
+        <label class="label mb-1.5 block" for="manual-clinical-note">Nota clínica manual</label>
+        <textarea
+          id="manual-clinical-note"
+          class="field h-auto min-h-[92px] py-2.5"
+          placeholder="Escribe la evolución, hallazgos o indicaciones…"
+          [ngModel]="manualText()"
+          (ngModelChange)="manualText.set($event)"
+        ></textarea>
+        <div class="mt-2 flex justify-end gap-2">
+          <button type="button" class="btn-ghost" (click)="toggleManual()" [disabled]="savingManual()">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="saveManual()"
+            [disabled]="savingManual() || !manualText().trim()"
+          >
+            <span class="material-symbols-outlined text-[17px]">save</span>
+            Guardar nota
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="space-y-3 animate-pulse">
+        <div class="h-28 rounded-xl bg-surface-low"></div>
+        <div class="h-28 rounded-xl bg-surface-low"></div>
+      </div>
+    } @else if (loadError()) {
+      <div class="rounded-xl border border-coral/20 bg-coral-soft px-4 py-4 text-center">
+        <p class="text-[11px] font-medium text-coral-dark">{{ loadError() }}</p>
+        <button type="button" class="btn-secondary mt-3" (click)="loadNotes()">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          Reintentar
+        </button>
+      </div>
+    } @else {
+      @for (note of notes(); track note.id) {
+        <article class="rounded-xl border border-outline-soft/40 bg-surface-lowest p-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex min-w-0 items-start gap-2.5">
+              <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-low text-primary">
+                <span class="material-symbols-outlined text-[17px]">
+                  {{ note.source === 'VOICE' ? 'mic' : 'edit_note' }}
+                </span>
+              </div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="truncate text-[11px] font-semibold text-ink">{{ note.title }}</p>
+                  <span
+                    class="pill"
+                    [class.bg-primary-soft]="note.source === 'VOICE'"
+                    [class.text-primary]="note.source === 'VOICE'"
+                    [class.bg-surface-container]="note.source === 'MANUAL'"
+                    [class.text-muted]="note.source === 'MANUAL'"
+                  >
+                    {{ note.source_display }}
+                  </span>
+                </div>
+                <p class="mt-0.5 text-[9px] leading-4 text-muted">
+                  {{ note.created_at | dateTime }}
+                  @if (note.author_name) {
+                    · {{ note.author_name }}
+                  }
+                  @if (note.budget_code) {
+                    · {{ note.budget_code }}
+                  }
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-primary"
+                title="Editar nota"
+                (click)="startEdit(note)"
+              >
+                <span class="material-symbols-outlined text-[17px]">edit</span>
+              </button>
+              <button
+                type="button"
+                class="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-coral-soft hover:text-coral-dark"
+                title="Eliminar nota"
+                [disabled]="deletingId() === note.id"
+                (click)="deleteNote(note)"
+              >
+                <span class="material-symbols-outlined text-[17px]">
+                  {{ deletingId() === note.id ? 'hourglass_top' : 'delete' }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          @if (editingId() === note.id) {
+            <textarea
+              class="field mt-3 h-auto min-h-[92px] py-2.5"
+              [ngModel]="editText()"
+              (ngModelChange)="editText.set($event)"
+            ></textarea>
+            <div class="mt-2 flex justify-end gap-2">
+              <button type="button" class="btn-ghost" (click)="cancelEdit()" [disabled]="savingEdit()">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                class="btn-primary"
+                (click)="saveEdit(note)"
+                [disabled]="savingEdit() || !editText().trim()"
+              >
+                <span class="material-symbols-outlined text-[17px]">save</span>
+                Guardar cambios
+              </button>
+            </div>
+          } @else {
+            <p class="mt-3 whitespace-pre-line text-[12px] leading-6 text-ink/90">{{ note.text }}</p>
+          }
+
+          @if (note.audio_url) {
+            <div class="mt-3 rounded-lg border border-outline-soft/30 bg-surface-low p-2.5">
+              <audio class="h-9 w-full" controls preload="metadata" [src]="note.audio_url || ''"></audio>
+              <p class="mt-1 flex flex-wrap items-center gap-1 text-[9px] text-muted">
+                <span class="material-symbols-outlined text-[12px]">audio_file</span>
+                <span class="truncate">{{ note.audio_name }}</span>
+                <span>· {{ note.audio_size_display }}</span>
+                @if (note.audio_duration) {
+                  <span>· {{ formatDuration(note.audio_duration) }}</span>
+                }
+              </p>
+            </div>
+          }
+        </article>
+      } @empty {
+        <div class="rounded-xl border border-dashed border-outline-soft/60 bg-surface-low px-5 py-8 text-center">
+          <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+            <span class="material-symbols-outlined text-[26px]">mic</span>
+          </div>
+          <h3 class="mt-3 font-display text-[13px] font-semibold text-ink">Aún no hay notas clínicas</h3>
+          <p class="mx-auto mt-1 max-w-sm text-[10px] leading-5 text-muted">
+            Presiona “Dictar nota”, habla y al detenerte se guardará la transcripción completa junto con el audio.
+          </p>
+          <button type="button" class="btn-primary mt-4" (click)="startRecording()">
+            <span class="material-symbols-outlined text-[18px]">mic</span>
+            Dictar la primera nota
+          </button>
+        </div>
+      }
+    }
+  </div>
+</section>

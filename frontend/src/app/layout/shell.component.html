@@ -1,0 +1,206 @@
+<div class="min-h-screen bg-surface">
+  @if (mobileOpen()) {
+    <div
+      class="fixed inset-0 z-40 bg-ink/40 backdrop-blur-[2px] lg:hidden"
+      (click)="mobileOpen.set(false)"
+      aria-hidden="true"
+    ></div>
+  }
+
+  <!-- Sidebar -->
+  <aside
+    class="no-print fixed left-0 top-0 z-50 flex h-full w-[260px] flex-col justify-between border-r border-surface-high/60 bg-surface-low pb-5 pt-5 shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-transform duration-200 lg:translate-x-0"
+    [class.-translate-x-full]="!mobileOpen()"
+    [class.translate-x-0]="mobileOpen()"
+  >
+    <div class="flex min-h-0 flex-col">
+      <div class="border-b border-surface-high/50 px-5 pb-5">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
+            <span class="material-symbols-outlined text-[24px]">dentistry</span>
+          </div>
+          <div class="min-w-0">
+            <p class="truncate font-display text-[17px] font-bold leading-tight text-primary">DentiCare Pro</p>
+            <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Clinical OS v2.4</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="mt-4 flex w-full items-center justify-between rounded-lg border border-surface-high/70 bg-surface-lowest px-3 py-2 text-left shadow-sm transition-colors hover:bg-surface-container/60"
+          (click)="soon('Selector de sucursales disponible en la siguiente fase.')"
+        >
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="material-symbols-outlined text-[17px] text-primary">corporate_fare</span>
+            <span class="flex min-w-0 flex-col">
+              <span class="truncate text-[11px] font-semibold text-ink">{{ clinic()?.name ?? 'Clínica Dental San Lucas' }}</span>
+              <span class="truncate text-[10px] text-muted">{{ clinic()?.branch ?? 'Sede Cochabamba' }}</span>
+            </span>
+          </span>
+          <span class="material-symbols-outlined text-[15px] text-muted">unfold_more</span>
+        </button>
+      </div>
+
+      <div class="min-h-0 flex-1 overflow-y-auto px-3 pt-4">
+        <span class="mb-2 block px-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">Gestión clínica</span>
+        <nav class="space-y-1">
+          @for (item of navItems; track item.route) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="nav-link-active"
+              class="nav-link"
+              (click)="closeMobile()"
+            >
+              <span class="material-symbols-outlined text-[20px]">{{ item.icon }}</span>
+              <span class="flex-1">{{ item.label }}</span>
+              @if (item.route === '/presupuestos') {
+                <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+              }
+            </a>
+          }
+        </nav>
+      </div>
+    </div>
+
+    <div class="flex shrink-0 flex-col gap-2.5 px-4 pt-4">
+      <div class="rounded-lg border border-surface-high bg-surface-lowest p-3 shadow-sm">
+        <div class="mb-1.5 flex items-center justify-between">
+          <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">Operatividad</span>
+          <span class="relative flex h-2 w-2">
+            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-70"></span>
+            <span class="relative inline-flex h-2 w-2 rounded-full bg-mint"></span>
+          </span>
+        </div>
+        <p class="text-[11px] font-semibold text-ink">2 sillones ocupados</p>
+        <p class="mt-0.5 text-[10px] text-muted">1 sillón disponible (Box 3)</p>
+      </div>
+
+      <button
+        type="button"
+        class="flex items-center justify-between rounded-lg bg-surface-container px-3 py-2 text-left transition hover:bg-surface-high"
+        (click)="soon('Integración de WhatsApp Business: siguiente fase.')"
+      >
+        <span class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[17px] text-mint-dark">mark_chat_read</span>
+          <span class="text-[11px] font-medium text-ink">WhatsApp API</span>
+        </span>
+        <span class="rounded border border-mint/20 bg-surface-lowest px-1.5 py-0.5 text-[9px] font-bold text-mint-dark">Conectado</span>
+      </button>
+
+      <button
+        type="button"
+        class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-[10px] font-medium text-muted transition hover:bg-surface-container hover:text-ink"
+        (click)="auth.logout()"
+      >
+        <span class="material-symbols-outlined text-[16px]">logout</span>
+        Cerrar sesión
+      </button>
+    </div>
+  </aside>
+
+  <div class="lg:pl-[260px]">
+    <!-- Topbar -->
+    <header
+      class="no-print fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-surface-high/40 bg-surface/85 px-4 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-md sm:px-6 lg:left-[260px]"
+    >
+      <div class="flex min-w-0 flex-1 items-center gap-3">
+        <button
+          type="button"
+          class="flex h-9 w-9 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-ink lg:hidden"
+          aria-label="Abrir menú"
+          (click)="mobileOpen.set(true)"
+        >
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+
+        <div class="hidden w-full max-w-md items-center gap-2.5 rounded-lg border border-surface-high bg-surface-low px-3.5 py-2 transition-all focus-within:border-primary focus-within:bg-surface-lowest md:flex">
+          <span class="material-symbols-outlined text-[18px] text-outline">search</span>
+          <input
+            type="search"
+            class="w-full bg-transparent text-[12px] text-ink placeholder:text-outline focus:outline-none"
+            placeholder="Buscar paciente por nombre, C.I. o teléfono..."
+            (keydown.enter)="soon('Búsqueda global de pacientes: siguiente fase.')"
+          />
+          <kbd class="hidden rounded bg-surface-high px-1.5 py-0.5 text-[10px] font-medium text-muted sm:inline-block">⌘K</kbd>
+        </div>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          class="hidden items-center gap-2 rounded-lg border border-surface-high bg-surface-low px-2.5 py-1.5 text-left xl:flex"
+          (click)="soon('Cambio rápido de rol: siguiente fase.')"
+        >
+          <span class="material-symbols-outlined text-[17px] text-primary">verified_user</span>
+          <span class="flex flex-col">
+            <span class="text-[10px] font-semibold leading-none text-ink">{{ auth.user()?.role_display ?? 'Administrador' }}</span>
+            <span class="mt-0.5 text-[9px] leading-none text-muted">Dentista | Recep.</span>
+          </span>
+          <span class="material-symbols-outlined text-[14px] text-muted">expand_more</span>
+        </button>
+
+        <button
+          type="button"
+          class="relative flex h-9 w-9 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-ink"
+          aria-label="Notificaciones"
+          (click)="soon('Tienes 2 cuotas próximas a vencer y 1 orden de laboratorio en fabricación.')"
+        >
+          <span class="material-symbols-outlined text-[21px]">notifications</span>
+          <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-coral ring-2 ring-surface"></span>
+        </button>
+
+        <button type="button" class="hidden items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-[11px] font-semibold text-white shadow-sm transition hover:bg-primary-container sm:flex" (click)="goToAgenda()">
+          <span class="material-symbols-outlined text-[17px]">add_circle</span>
+          + Cita Rápida
+        </button>
+
+        <div class="relative flex items-center gap-2.5 border-l border-surface-high pl-2 sm:pl-3">
+          <button type="button" class="flex items-center gap-2.5" (click)="profileOpen.set(!profileOpen())">
+            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary ring-2 ring-primary/20">
+              {{ auth.initials() || 'SJ' }}
+            </span>
+            <span class="hidden flex-col text-left xl:flex">
+              <span class="text-[11px] font-semibold leading-tight text-ink">{{ auth.user()?.full_name ?? 'Dra. Sofía Jenkins' }}</span>
+              <span class="max-w-[210px] truncate text-[10px] leading-tight text-muted">{{ auth.user()?.professional?.specialty ?? auth.user()?.role_display ?? 'Odontóloga Directora' }}</span>
+            </span>
+            <span class="material-symbols-outlined hidden text-[15px] text-muted xl:block">expand_more</span>
+          </button>
+
+          @if (profileOpen()) {
+            <div class="fixed inset-0 z-[45]" (click)="profileOpen.set(false)" aria-hidden="true"></div>
+            <div class="absolute right-0 top-11 z-50 w-64 animate-fade-up rounded-xl border border-outline-soft/50 bg-surface-lowest p-2 shadow-modal">
+              <div class="flex items-center gap-3 rounded-lg bg-surface-low p-3">
+                <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-[12px] font-bold text-white">
+                  {{ auth.initials() || 'SJ' }}
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate text-[12px] font-semibold text-ink">{{ auth.user()?.full_name }}</p>
+                  <p class="truncate text-[10px] text-muted">{{ auth.user()?.email }}</p>
+                </div>
+              </div>
+              <div class="mt-1.5 space-y-0.5">
+                <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-medium text-muted hover:bg-surface-container hover:text-ink" (click)="profileOpen.set(false); soon('Perfil profesional: siguiente fase.')">
+                  <span class="material-symbols-outlined text-[17px]">person</span>
+                  Mi perfil
+                </button>
+                <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-medium text-muted hover:bg-surface-container hover:text-ink" (click)="profileOpen.set(false); soon('Configuración de la clínica: siguiente fase.')">
+                  <span class="material-symbols-outlined text-[17px]">settings</span>
+                  Configuración
+                </button>
+              </div>
+              <div class="my-1.5 border-t border-surface-high"></div>
+              <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-semibold text-coral-dark hover:bg-coral-soft" (click)="logout()">
+                <span class="material-symbols-outlined text-[17px]">logout</span>
+                Cerrar sesión
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="min-h-screen pt-16">
+      <router-outlet />
+    </main>
+  </div>
+</div>

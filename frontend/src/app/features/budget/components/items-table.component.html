@@ -1,0 +1,147 @@
+<div class="card overflow-hidden print-full" (click)="closeMenu()">
+  <div class="flex flex-col justify-between gap-3 bg-surface-lowest p-5 sm:flex-row sm:items-center">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[20px] text-primary">view_list</span>
+        <h3 class="font-display text-[16px] font-semibold text-ink">Detalle de Procedimientos Planificados</h3>
+      </div>
+      <p class="mt-0.5 text-[11px] text-muted">
+        {{ budget().summary.item_count }} ítems clínicos validados y asociados a piezas odontológicas
+      </p>
+    </div>
+    <span class="w-fit rounded-lg bg-surface-low px-2.5 py-1 text-[10px] font-semibold text-muted">
+      {{ budget().summary.item_count }} de {{ budget().summary.item_count }} ítems sincronizados
+    </span>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[860px] border-collapse text-left">
+      <thead>
+        <tr class="bg-surface-low text-[10px] font-semibold uppercase tracking-[0.06em] text-muted">
+          <th class="whitespace-nowrap px-4 py-3 font-semibold">Pieza / Región</th>
+          <th class="px-4 py-3 font-semibold">Procedimiento &amp; Técnica</th>
+          <th class="whitespace-nowrap px-4 py-3 text-right font-semibold">Arancel</th>
+          <th class="whitespace-nowrap px-4 py-3 text-right font-semibold">Dscto / Conv.</th>
+          <th class="whitespace-nowrap px-4 py-3 text-right font-semibold">Subtotal</th>
+          <th class="whitespace-nowrap px-4 py-3 text-center font-semibold">Estado Clínico</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-surface-high/50 text-[12px] text-ink">
+        @for (item of budget().items; track item.id) {
+          <tr class="group transition-colors hover:bg-surface-low/60">
+            <td class="px-4 py-3.5">
+              <span
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg font-mono text-[12px] font-bold shadow-sm"
+                [class.bg-surface-container]="item.tooth !== 'GEN'"
+                [class.text-primary]="item.tooth !== 'GEN'"
+                [class.bg-surface-high]="item.tooth === 'GEN'"
+                [class.text-muted]="item.tooth === 'GEN'"
+              >
+                {{ item.tooth_display }}
+              </span>
+            </td>
+            <td class="px-4 py-3.5">
+              <p class="text-[12px] font-semibold text-ink">{{ item.name }}</p>
+              <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted">
+                <span class="rounded bg-surface-container px-1.5 py-0.5 font-mono text-[10px] text-muted">{{ item.code }}</span>
+                @if (item.technique) {
+                  <span class="truncate">{{ item.technique }}</span>
+                }
+                @if (item.quantity > 1) {
+                  <span class="rounded bg-surface-low px-1.5 py-0.5 font-semibold">× {{ item.quantity }}</span>
+                }
+              </div>
+            </td>
+            <td class="whitespace-nowrap px-4 py-3.5 text-right font-mono text-[11px] text-muted">
+              {{ item.unit_price | bs }}
+            </td>
+            <td class="whitespace-nowrap px-4 py-3.5 text-right">
+              @if (item.discount_percent > 0) {
+                <span class="font-mono text-[11px] font-medium text-mint-dark">-{{ item.discount_amount | bs }}</span>
+                <span class="block text-[9px] text-muted">Convenio {{ item.discount_percent }}%</span>
+              } @else {
+                <span class="text-outline">—</span>
+              }
+            </td>
+            <td class="whitespace-nowrap px-4 py-3.5 text-right font-mono text-[11px] font-semibold text-ink">
+              {{ item.subtotal | bs }}
+            </td>
+            <td class="relative px-4 py-3.5 text-center">
+              <button
+                type="button"
+                class="pill mx-auto whitespace-nowrap transition hover:shadow-sm disabled:cursor-wait disabled:opacity-60"
+                [ngClass]="itemStatusClass(item.status)"
+                [disabled]="updatingItemId() === item.id"
+                title="Cambiar estado clínico"
+                (click)="toggleMenu(item.id, $event)"
+              >
+                @if (updatingItemId() === item.id) {
+                  <span class="h-3 w-3 animate-spin rounded-full border border-current/30 border-t-current"></span>
+                } @else {
+                  <span
+                    class="material-symbols-outlined text-[13px]"
+                    [class.animate-spin]="item.status === 'IN_PROGRESS'"
+                  >{{ itemStatusIcon(item.status) }}</span>
+                }
+                {{ item.status_display }}
+                <span class="material-symbols-outlined ml-0.5 text-[12px] opacity-60">expand_more</span>
+              </button>
+
+              @if (statusMenu() === item.id) {
+                <div
+                  class="absolute right-3 top-11 z-30 w-48 animate-fade-up rounded-xl border border-outline-soft/50 bg-surface-lowest p-1.5 text-left shadow-modal"
+                  (click)="$event.stopPropagation()"
+                >
+                  <p class="px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-outline">Estado clínico</p>
+                  @for (option of statuses; track option.value) {
+                    <button
+                      type="button"
+                      class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium text-muted transition hover:bg-surface-container hover:text-ink"
+                      (click)="selectStatus(item, option.value, $event)"
+                    >
+                      <span class="material-symbols-outlined text-[15px]">{{ itemStatusIcon(option.value) }}</span>
+                      <span class="flex-1">{{ option.label }}</span>
+                      @if (item.status === option.value) {
+                        <span class="material-symbols-outlined text-[14px] text-primary">check</span>
+                      }
+                    </button>
+                  }
+                </div>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="px-4 py-10 text-center text-[12px] text-muted">
+              Este presupuesto aún no tiene procedimientos. Usa el catálogo para agregar el primero.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="flex flex-col justify-between gap-5 bg-surface-low p-5 md:flex-row md:items-end sm:p-6">
+    <div class="max-w-sm space-y-1.5">
+      <span class="label">Notas clínico-financieras</span>
+      <p class="text-[11px] leading-5 text-muted">
+        {{ budget().notes || 'Sin observaciones adicionales registradas para este presupuesto.' }}
+      </p>
+    </div>
+
+    <div class="w-full space-y-2 rounded-xl bg-surface-lowest p-4 shadow-sm md:w-72">
+      <div class="flex items-center justify-between text-[11px] text-muted">
+        <span>Total Arancel Bruto:</span>
+        <span class="font-mono font-medium text-ink">{{ budget().summary.gross_total | bs }}</span>
+      </div>
+      <div class="flex items-center justify-between text-[11px] text-mint-dark">
+        <span>Descuento convenio:</span>
+        <span class="font-mono font-semibold">-{{ budget().summary.discount_total | bs }}</span>
+      </div>
+      <div class="flex items-center justify-between border-t border-surface-high pt-2">
+        <span class="text-[11px] font-bold text-ink">Total Final Aprobado:</span>
+        <span class="font-mono text-[16px] font-bold text-primary">{{ budget().summary.total | bs }}</span>
+      </div>
+    </div>
+  </div>
+</div>

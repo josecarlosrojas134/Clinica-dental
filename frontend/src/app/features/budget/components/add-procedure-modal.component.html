@@ -1,0 +1,153 @@
+<div
+  class="fixed inset-0 z-[80] flex items-center justify-center bg-ink/45 p-4 backdrop-blur-[2px]"
+  (click)="close.emit()"
+>
+  <div
+    class="max-h-[92vh] w-full max-w-lg animate-fade-up overflow-y-auto rounded-3xl border border-outline-soft/40 bg-surface-lowest shadow-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="add-procedure-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-start justify-between gap-4 border-b border-surface-high p-5">
+      <div class="flex items-start gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+          <span class="material-symbols-outlined text-[21px]">add_circle</span>
+        </div>
+        <div>
+          <h2 id="add-procedure-title" class="font-display text-[18px] font-bold tracking-[-0.01em] text-ink">
+            Agregar procedimiento
+          </h2>
+          <p class="mt-0.5 text-[10px] text-muted">
+            Se añadirá al presupuesto <span class="font-mono font-semibold text-primary">{{ budgetCode() }}</span>
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-ink"
+        aria-label="Cerrar"
+        (click)="close.emit()"
+      >
+        <span class="material-symbols-outlined text-[19px]">close</span>
+      </button>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4 p-5">
+      <div class="rounded-xl border border-surface-high bg-surface-low p-3.5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-mono text-[10px] font-bold text-primary">{{ treatment().code }}</span>
+              <span class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">{{ treatment().category_display }}</span>
+            </div>
+            <p class="mt-0.5 text-[12px] font-semibold leading-4 text-ink">{{ treatment().name }}</p>
+            @if (treatment().technique) {
+              <p class="mt-0.5 text-[9px] text-muted">{{ treatment().technique }}</p>
+            }
+          </div>
+          <span class="shrink-0 font-mono text-[13px] font-bold text-primary">{{ treatment().price | bs }}</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="label mb-1.5 block" for="tooth">Pieza / región</label>
+          <input
+            id="tooth"
+            formControlName="tooth"
+            list="tooth-options"
+            class="field font-mono uppercase"
+            placeholder="16 / GEN"
+            autocomplete="off"
+          />
+          <datalist id="tooth-options">
+            @for (tooth of teeth; track tooth) {
+              <option [value]="tooth"></option>
+            }
+          </datalist>
+          <p class="mt-1 text-[9px] text-outline">Numeración FDI. Usa GEN para procedimientos generales.</p>
+        </div>
+        <div>
+          <label class="label mb-1.5 block" for="quantity">Cantidad</label>
+          <input id="quantity" type="number" min="1" max="20" formControlName="quantity" class="field" />
+          <p class="mt-1 text-[9px] text-outline">Máximo 20 unidades por ítem.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="label mb-1.5 block" for="discount">Descuento (%)</label>
+          <div class="relative">
+            <input id="discount" type="number" min="0" max="100" step="0.5" formControlName="discount_percent" class="field pr-8" />
+            <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted">%</span>
+          </div>
+        </div>
+        <div>
+          <label class="label mb-1.5 block" for="status">Estado clínico</label>
+          <select id="status" formControlName="status" class="field">
+            @for (status of statuses; track status.value) {
+              <option [value]="status.value">{{ status.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (coveragePercent() > 0) {
+        <button
+          type="button"
+          class="flex w-full items-center justify-between rounded-lg border border-primary/20 bg-primary-soft/60 px-3 py-2 text-left transition hover:bg-primary-soft"
+          (click)="applyCoverage()"
+        >
+          <span class="flex items-center gap-2 text-[10px] font-semibold text-primary">
+            <span class="material-symbols-outlined text-[15px]">shield</span>
+            Aplicar convenio del paciente ({{ coveragePercent() }}%)
+          </span>
+          <span class="material-symbols-outlined text-[14px] text-primary">arrow_forward</span>
+        </button>
+      }
+
+      <div>
+        <label class="label mb-1.5 block" for="technique">Técnica / material</label>
+        <input id="technique" formControlName="technique" class="field" placeholder="Ej. Sistema WaveOne Gold + Conometría" />
+      </div>
+
+      <div>
+        <label class="label mb-1.5 block" for="notes">Observaciones</label>
+        <textarea
+          id="notes"
+          formControlName="notes"
+          rows="2"
+          class="w-full rounded-lg border border-outline-soft/80 bg-surface-lowest px-3.5 py-2.5 text-[12px] text-ink outline-none transition placeholder:text-outline/80 focus:border-primary focus:ring-[3px] focus:ring-primary/15"
+          placeholder="Indicaciones clínicas o acuerdos con el paciente..."
+        ></textarea>
+      </div>
+
+      @if (error() || serverError()) {
+        <div class="flex items-start gap-2 rounded-lg border border-coral/20 bg-coral-soft px-3 py-2 text-[11px] font-medium text-coral-dark">
+          <span class="material-symbols-outlined text-[15px]">error</span>
+          {{ error() || serverError() }}
+        </div>
+      }
+
+      <div class="flex items-center justify-between gap-3 border-t border-surface-high pt-4">
+        <div>
+          <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Subtotal estimado</p>
+          <p class="font-mono text-[17px] font-bold text-primary">{{ subtotal() | bs }}</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn-secondary" [disabled]="saving()" (click)="close.emit()">Cancelar</button>
+          <button type="submit" class="btn-primary" [disabled]="saving()">
+            @if (saving()) {
+              <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+              Guardando...
+            } @else {
+              <span class="material-symbols-outlined text-[17px]">add</span>
+              Agregar al presupuesto
+            }
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

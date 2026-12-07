@@ -1,0 +1,88 @@
+<div class="space-y-4">
+  <div class="card space-y-4 p-5">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[19px] text-primary">science</span>
+        <h3 class="font-display text-[13px] font-semibold text-ink">Órdenes de Laboratorio</h3>
+      </div>
+      <span class="material-symbols-outlined text-[16px] text-muted">open_in_new</span>
+    </div>
+
+    @for (order of budget().lab_orders; track order.id) {
+      <div class="space-y-2 rounded-xl border border-surface-high bg-surface-low p-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-[10px] font-bold text-primary">{{ order.code }}</span>
+          <span
+            class="pill"
+            [class.bg-amber-soft]="order.status === 'IN_PROGRESS'"
+            [class.text-amber-dark]="order.status === 'IN_PROGRESS'"
+            [class.bg-surface-container]="order.status === 'SENT'"
+            [class.text-primary]="order.status === 'SENT'"
+            [class.bg-mint-soft]="order.status === 'RECEIVED' || order.status === 'DELIVERED'"
+            [class.text-mint-dark]="order.status === 'RECEIVED' || order.status === 'DELIVERED'"
+          >
+            {{ order.status_display }}
+          </span>
+        </div>
+        <p class="text-[11px] font-semibold leading-4 text-ink">{{ order.description }}</p>
+        <p class="text-[9px] leading-4 text-muted">
+          @if (order.sent_date) {
+            Enviado: {{ order.sent_date | dateShort }}
+          }
+          @if (order.due_date) {
+            · Entrega pactada: {{ order.due_date | dateShort }}
+          }
+        </p>
+        <div class="flex items-center justify-between border-t border-surface-high pt-2">
+          <div>
+            <p class="text-[9px] text-muted">Costo</p>
+            <p class="font-mono text-[11px] font-bold text-ink">{{ order.cost | bs }}</p>
+          </div>
+          @if (order.prepaid_percent > 0) {
+            <span class="rounded bg-mint-soft px-2 py-0.5 text-[9px] font-semibold text-mint-dark">
+              Prepago {{ order.prepaid_percent }}% emitido
+            </span>
+          }
+        </div>
+      </div>
+    } @empty {
+      <div class="rounded-xl bg-surface-low px-4 py-6 text-center">
+        <span class="material-symbols-outlined text-[24px] text-outline-soft">science</span>
+        <p class="mt-1 text-[10px] text-muted">Sin órdenes de laboratorio activas.</p>
+      </div>
+    }
+  </div>
+
+  <div class="card space-y-3 p-5">
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-[19px] text-primary">dentistry</span>
+      <div>
+        <h3 class="font-display text-[13px] font-semibold text-ink">Contexto Clínico</h3>
+        <p class="text-[9px] text-muted">Odontograma del presupuesto activo</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl bg-surface-low p-3">
+      <div class="grid grid-cols-2 gap-1">
+        @for (quadrant of [1, 2, 3, 4]; track quadrant) {
+          <span class="flex h-6 w-6 items-center justify-center rounded-md bg-surface-lowest text-[10px] font-bold text-primary shadow-sm">{{ quadrant }}</span>
+        }
+      </div>
+      <div class="min-w-0">
+        <p class="truncate text-[10px] font-semibold text-ink">Piezas 16, 24 y 36</p>
+        <p class="text-[9px] text-muted">3 hallazgos · 5 procedimientos vinculados</p>
+      </div>
+    </div>
+
+    <button type="button" class="flex w-full items-center justify-between rounded-xl bg-primary px-3.5 py-2.5 text-left text-[10px] font-semibold text-white shadow-sm transition hover:bg-primary-container" (click)="viewChart.emit()">
+      <span class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[16px]">dentistry</span>
+        Ver Odontograma de {{ budget().patient.first_name }}
+      </span>
+      <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+    </button>
+    <button type="button" class="w-full text-center text-[9px] font-medium text-primary transition hover:text-primary-container" (click)="view3d.emit()">
+      Ver cuadrantes 1 y 2 en vista 3D
+    </button>
+  </div>
+</div>
