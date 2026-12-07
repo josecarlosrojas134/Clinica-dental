@@ -40,6 +40,38 @@ Sistema de gestión para clínica odontológica. Esta entrega implementa de punt
   - Impresión / PDF mediante `window.print()`.
 - Responsive verificado en 1600 px, 1024 px y 390 px.
 
+## Capturas del sistema
+
+Capturas reales de la aplicación con los datos demo (`python manage.py seed_demo`).
+
+### Acceso
+
+![Pantalla de inicio de sesión](docs/screenshots/01-login.jpg)
+
+### Presupuestos y pagos
+
+![Presupuestos y Pagos Clínicos](docs/screenshots/02-presupuestos.jpg)
+
+### Evolución clínica y dictado por voz
+
+![Notas clínicas con dictado por voz y audio adjunto](docs/screenshots/03-evolucion-clinica.jpg)
+
+### Plan de financiamiento
+
+![Plan de pagos en cuotas con progreso](docs/screenshots/04-plan-pagos.jpg)
+
+### Radiografías y visor clínico
+
+![Galería de radiografías con filtros](docs/screenshots/05-radiografias.jpg)
+
+![Visor clínico con zoom, rotación y hallazgos](docs/screenshots/06-visor-radiografia.jpg)
+
+### Vista móvil
+
+| Presupuesto | Evolución clínica |
+| --- | --- |
+| ![Presupuesto en móvil](docs/screenshots/07-movil.jpg) | ![Evolución clínica en móvil](docs/screenshots/08-movil-evolucion.jpg) |
+
 ## Credenciales demo
 
 | Rol | Correo | Contraseña |
