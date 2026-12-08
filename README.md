@@ -81,6 +81,29 @@ Capturas reales de la aplicación con los datos demo (`python manage.py seed_dem
 
 Datos sembrados: 1 clínica, 1 profesional, 1 paciente, 10 tratamientos, presupuesto con 5 ítems, 4 cuotas, 2 pagos, 1 orden de laboratorio, 4 radiografías demo (panorámica, periapical, bitewing y CBCT) y 2 notas clínicas demo. Totales: bruto `Bs 7.050`, descuento `Bs 270`, total `Bs 6.780`, pagado `Bs 3.500`, saldo `Bs 3.280`.
 
+### Limpiar datos demo sin tocar los reales
+
+Los registros reales **nunca** llevan la marca `is_demo`. El comando `clean_demo` solo elimina lo marcado como demo y siempre muestra primero una simulación:
+
+```powershell
+cd backend
+
+# 1. Ver qué se eliminaría (no borra nada)
+.\.venv\Scripts\python.exe manage.py clean_demo
+
+# 2. Eliminar notas y radiografías demo junto con sus archivos
+.\.venv\Scripts\python.exe manage.py clean_demo --yes
+
+# 3. Agregar una nota puntual a la limpieza (por ejemplo, una prueba de dictado)
+.\.venv\Scripts\python.exe manage.py clean_demo --note-id 7 --yes
+
+# 4. Eliminar también el paciente y presupuesto demo,
+#    solo si no tienen notas, radiografías ni otros presupuestos reales
+.\.venv\Scripts\python.exe manage.py clean_demo --include-seed --yes
+```
+
+`--include-seed` se niega a borrar el paciente demo si detecta datos reales asociados. La clínica, los usuarios demo y el catálogo de tratamientos se conservan; para producción se recomienda una base y usuarios nuevos.
+
 ## Puesta en marcha
 
 ### Requisitos
@@ -251,7 +274,7 @@ clinica odontologica/
 
 ### Backend
 
-El backend incluye 29 pruebas: 9 de facturación (totales, autenticación, alta de procedimientos, cambio de estado y validaciones de pagos), 9 de imagenología (subida, formatos, límite de 20 MB, pieza FDI, filtros, estadísticas, borrado físico del archivo y autenticación) y 11 de notas clínicas (creación manual, título automático, dictado con transcripción simulada, validaciones, filtros, edición y borrado físico del audio):
+El backend incluye 34 pruebas: 9 de facturación (totales, autenticación, alta de procedimientos, cambio de estado y validaciones de pagos), 5 de limpieza de datos demo (simulación, borrado selectivo, nota por ID y protección de datos reales), 9 de imagenología (subida, formatos, límite de 20 MB, pieza FDI, filtros, estadísticas, borrado físico del archivo y autenticación) y 11 de notas clínicas (creación manual, título automático, dictado con transcripción simulada, validaciones, filtros, edición y borrado físico del audio):
 
 ```powershell
 cd backend
