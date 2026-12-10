@@ -174,6 +174,43 @@ npm start
 
 Abre `http://localhost:4200` e inicia sesión con las credenciales demo.
 
+### Acceso desde un teléfono u otra PC de la red
+
+1. Conecta el teléfono a la **misma red Wi‑Fi** que la PC.
+2. Obtén la IP local de la PC:
+
+   ```powershell
+   Get-NetIPAddress -AddressFamily IPv4 |
+     Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } |
+     Select-Object IPAddress, InterfaceAlias
+   ```
+
+3. Agrega esa IP a `backend/.env` (ejemplo con `192.168.100.15`):
+
+   ```ini
+   ALLOWED_HOSTS=localhost,127.0.0.1,192.168.100.15
+   CORS_ALLOWED_ORIGINS=http://localhost:4200,http://127.0.0.1:4200,http://192.168.100.15:4200
+   ```
+
+4. Levanta los servicios escuchando en toda la red:
+
+   ```powershell
+   # Terminal 1
+   cd backend
+   .\.venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000
+
+   # Terminal 2
+   cd frontend
+   npm start -- --host 0.0.0.0 --port 4200
+   ```
+
+5. En el teléfono abre `http://192.168.100.15:4200` e inicia sesión igual que en la PC.
+6. Si no conecta, permite los puertos **4200** y **8000** en el Firewall de Windows (perfil de red activo).
+
+El frontend usa el hostname del navegador para llamar a la API (`http://<misma-ip>:8000/api`), por lo que funciona igual en `localhost` que en la red local.
+
+> **Micrófono:** los navegadores solo permiten grabar en `localhost` o bajo HTTPS. Por HTTP desde el teléfono se puede navegar, crear notas manuales y ver radiografías, pero el dictado por voz queda bloqueado. Para dictar desde el teléfono hay que servir el frontend con HTTPS (`ng serve --ssl`) o usar el micrófono desde la PC.
+
 ### 4. Reiniciar datos demo
 
 ```powershell
