@@ -11,6 +11,7 @@ from catalog.models import Treatment
 from clinical.models import ClinicalNote
 from imaging.demo import create_demo_radiographs
 from patients.models import Patient
+from scheduling.models import Appointment
 
 TREATMENTS = [
     {
@@ -348,9 +349,59 @@ class Command(BaseCommand):
             is_demo=True,
         )
 
+        Appointment.objects.filter(is_demo=True).delete()
+        base_day = timezone.localtime().replace(hour=9, minute=0, second=0, microsecond=0)
+        demo_appointments = [
+            {
+                "start_at": base_day - timedelta(days=1) + timedelta(hours=6),
+                "duration_minutes": 90,
+                "treatment": items[0].treatment,
+                "status": Appointment.Status.COMPLETED,
+                "notes": "Endodoncia pieza 16. Paciente asistió puntual.",
+            },
+            {
+                "start_at": base_day,
+                "duration_minutes": 90,
+                "treatment": items[2].treatment,
+                "status": Appointment.Status.CONFIRMED,
+                "notes": "Prueba de corona de zirconio.",
+            },
+            {
+                "start_at": base_day + timedelta(hours=2, minutes=30),
+                "duration_minutes": 45,
+                "treatment": items[3].treatment,
+                "status": Appointment.Status.SCHEDULED,
+                "notes": "Control postoperatorio.",
+            },
+            {
+                "start_at": base_day + timedelta(days=1, hours=1),
+                "duration_minutes": 60,
+                "treatment": items[1].treatment,
+                "status": Appointment.Status.SCHEDULED,
+                "notes": "Colocación de perno y muñón.",
+            },
+            {
+                "start_at": base_day + timedelta(days=2, hours=5),
+                "duration_minutes": 45,
+                "treatment": items[4].treatment,
+                "status": Appointment.Status.SCHEDULED,
+                "notes": "Profilaxis de control.",
+            },
+        ]
+        for entry in demo_appointments:
+            Appointment.objects.create(
+                clinic=clinic,
+                patient=patient,
+                professional=professional,
+                created_by=admin,
+                is_demo=True,
+                **entry,
+            )
+
         self.stdout.write(self.style.SUCCESS("Datos demo cargados correctamente."))
         self.stdout.write(f"  Presupuesto: {budget.code} · total Bs {budget.total:,.2f} · saldo Bs {budget.balance:,.2f}")
         self.stdout.write(f"  Radiografías demo: {len(radiographs)} estudios de {patient.full_name}")
         self.stdout.write("  Notas clínicas demo: 2 notas de evolución")
+        self.stdout.write(f"  Citas demo: {len(demo_appointments)} en la agenda")
         self.stdout.write("  Login administrador: admin@denticare.bo / DentiCare2026!")
         self.stdout.write("  Login recepción:     recepcion@denticare.bo / DentiCare2026!")

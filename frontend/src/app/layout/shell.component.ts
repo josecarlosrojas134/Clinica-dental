@@ -31,7 +31,7 @@ export class ShellComponent implements OnInit {
   readonly navItems: NavItem[] = [
     { label: 'Dashboard General', icon: 'dashboard', route: '/dashboard' },
     { label: 'Agenda de Citas', icon: 'calendar_month', route: '/agenda' },
-    { label: 'Pacientes & Odontograma', icon: 'dentistry', route: '/pacientes' },
+    { label: 'Pacientes', icon: 'dentistry', route: '/pacientes' },
     { label: 'Tratamientos & Planes', icon: 'receipt_long', route: '/presupuestos' },
     { label: 'Radiografías & Archivos', icon: 'perm_media', route: '/radiografias' },
     { label: 'Configuración & Roles', icon: 'admin_panel_settings', route: '/configuracion' },
@@ -60,7 +60,7 @@ export class ShellComponent implements OnInit {
   }
 
   goToAgenda(): void {
-    void this.router.navigate(['/agenda']);
+    void this.router.navigate(['/agenda'], { queryParams: { new: 1 } });
   }
 
   closeMobile(): void {

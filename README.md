@@ -1,6 +1,6 @@
 # DentiCare Pro — Clínica Dental San Lucas (Cochabamba)
 
-Sistema de gestión para clínica odontológica. Esta entrega implementa de punta a punta la pantalla **Presupuestos y Pagos Clínicos**, el módulo **Radiografías & Archivos** y la **Evolución clínica con dictado por voz** sobre una base real de Django + PostgreSQL y una interfaz Angular fiel al diseño de referencia.
+Sistema de gestión para clínica odontológica. Esta entrega implementa de punta a punta las pantallas **Presupuestos y Pagos Clínicos**, **Pacientes**, **Agenda de Citas**, **Radiografías & Archivos** y la **Evolución clínica con dictado por voz** sobre una base real de Django + PostgreSQL y una interfaz Angular fiel al diseño de referencia.
 
 ## Stack
 
@@ -14,7 +14,20 @@ Sistema de gestión para clínica odontológica. Esta entrega implementa de punt
 ## Funcionalidad incluida
 
 - Login real con JWT y sesión persistente.
-- Dashboard shell con navegación lateral (módulos restantes como placeholders).
+- Dashboard shell con navegación lateral (Dashboard y Configuración siguen como placeholders).
+- Módulo **Pacientes**:
+  - Búsqueda por nombre, apellido, C.I. o teléfono.
+  - Alta y edición de ficha con tipo de documento, fecha de nacimiento, contacto y dirección.
+  - Convenio / seguro con porcentaje de descuento (por ejemplo Caja Petrolera de Salud).
+  - Alertas de alergias y notas médicas visibles en la ficha.
+  - Validación de C.I. duplicado por clínica, activación/desactivación y acceso directo a WhatsApp.
+- Módulo **Agenda de Citas**:
+  - Vista de día con línea de tiempo de 07:00 a 21:00; clic en una hora libre para agendar.
+  - Vista de semana con tarjetas compactas por día y acceso rápido a nueva cita.
+  - Tira de la semana con indicador de días con citas y navegación anterior/siguiente/Hoy.
+  - Búsqueda de paciente dentro del modal, profesional, tratamiento, duración y estado.
+  - Validación de solapamiento por profesional y por paciente; las citas canceladas o no asistidas liberan el horario.
+  - Cambio rápido de estado a *Atendida* o *No asistió* desde la tarjeta.
 - Módulo **Radiografías & Archivos**:
   - Subida real de JPG, JPEG, PNG, WEBP y PDF (máximo 20 MB) con validación en backend.
   - Asociación a paciente y pieza dental en nomenclatura FDI (`11`–`48` o `GEN`).
@@ -47,6 +60,18 @@ Capturas reales de la aplicación con los datos demo (`python manage.py seed_dem
 ### Acceso
 
 ![Pantalla de inicio de sesión](docs/screenshots/01-login.jpg)
+
+### Pacientes
+
+![Pacientes con convenio y alertas médicas](docs/screenshots/09-pacientes.jpg)
+
+### Agenda de citas
+
+![Agenda diaria con línea de tiempo](docs/screenshots/10-agenda-dia.jpg)
+
+![Agenda semanal por día](docs/screenshots/11-agenda-semana.jpg)
+
+![Modal de nueva cita con búsqueda de paciente](docs/screenshots/12-nueva-cita.jpg)
 
 ### Presupuestos y pagos
 
@@ -250,7 +275,7 @@ También puedes usar `psql`:
 
 La especificación completa de todos los endpoints (parámetros, cuerpos, respuestas, enums y errores) está en **[`docs/API.md`](docs/API.md)**.
 
-Base URL: `http://127.0.0.1:8000/api/` · autenticación JWT `Authorization: Bearer <access>` · paginación de 50 registros.
+Base URL: `http://127.0.0.1:8000/api/` · autenticación JWT `Authorization: Bearer <access>` · paginación de 50 registros (`?page=N`, `?page_size=N` hasta 200).
 
 | Módulo | Rutas principales | Métodos |
 | --- | --- | --- |
@@ -259,6 +284,7 @@ Base URL: `http://127.0.0.1:8000/api/` · autenticación JWT `Authorization: Bea
 | Clínicas | `/api/clinics/`, `/api/clinics/{id}/` | `GET` |
 | Profesionales | `/api/professionals/`, `/api/professionals/{id}/` | `GET` |
 | Pacientes | `/api/patients/`, `/api/patients/{id}/` | CRUD |
+| Citas | `/api/appointments/`, `/api/appointments/{id}/` | CRUD |
 | Tratamientos | `/api/treatments/`, `/api/treatments/{id}/` | CRUD |
 | Presupuestos | `/api/budgets/`, `/api/budgets/{id}/` | `GET` |
 | Ítems | `/api/budgets/{id}/items/`, `/api/budgets/{id}/items/{item_id}/` | `POST`, `PATCH` |
@@ -280,6 +306,7 @@ clinica odontologica/
 ├─ backend/
 │  ├─ accounts/        # usuarios, clínicas, profesionales, JWT
 │  ├─ patients/        # pacientes
+│  ├─ scheduling/      # agenda de citas y validación de solapamientos
 │  ├─ catalog/         # catálogo de tratamientos
 │  ├─ billing/         # presupuestos, ítems, cuotas, pagos, laboratorio
 │  ├─ imaging/         # radiografías, archivos, demo con Pillow, estadísticas
@@ -291,7 +318,7 @@ clinica odontologica/
 ├─ frontend/
 │  ├─ src/app/core/    # modelos, API, auth, formato, toasts
 │  ├─ src/app/layout/  # shell, sidebar y topbar
-│  └─ src/app/features # login, presupuesto, radiografías y placeholders
+│  └─ src/app/features # login, presupuesto, pacientes, agenda, radiografías y placeholders
 ├─ docs/
 │  └─ API.md           # especificación completa de la API
 └─ scripts/            # arranque/parada de base de datos y servidores
@@ -311,7 +338,7 @@ clinica odontologica/
 
 ### Backend
 
-El backend incluye 34 pruebas: 9 de facturación (totales, autenticación, alta de procedimientos, cambio de estado y validaciones de pagos), 5 de limpieza de datos demo (simulación, borrado selectivo, nota por ID y protección de datos reales), 9 de imagenología (subida, formatos, límite de 20 MB, pieza FDI, filtros, estadísticas, borrado físico del archivo y autenticación) y 11 de notas clínicas (creación manual, título automático, dictado con transcripción simulada, validaciones, filtros, edición y borrado físico del audio):
+El backend incluye 54 pruebas: 8 de pacientes (alta con clínica automática, autenticación, C.I. duplicado por clínica, mismo documento en otra clínica, descuento 0–100, filtro por estado, búsqueda y edición parcial), 12 de agenda (creación, autor/clínica, solapamiento por profesional y por paciente, citas contiguas y canceladas, duración, filtros, búsqueda, cambio de estado y borrado), 9 de facturación (totales, autenticación, alta de procedimientos, cambio de estado y validaciones de pagos), 5 de limpieza de datos demo (simulación, borrado selectivo, nota por ID y protección de datos reales), 9 de imagenología (subida, formatos, límite de 20 MB, pieza FDI, filtros, estadísticas, borrado físico del archivo y autenticación) y 11 de notas clínicas (creación manual, título automático, dictado con transcripción simulada, validaciones, filtros, edición y borrado físico del audio):
 
 ```powershell
 cd backend
@@ -322,6 +349,8 @@ Comandos útiles:
 
 ```powershell
 # Solo un módulo
+.\.venv\Scripts\python.exe manage.py test patients
+.\.venv\Scripts\python.exe manage.py test scheduling
 .\.venv\Scripts\python.exe manage.py test billing
 .\.venv\Scripts\python.exe manage.py test imaging
 .\.venv\Scripts\python.exe manage.py test clinical
@@ -346,16 +375,18 @@ cd frontend
 npm test -- --watch=false
 ```
 
-Angular usa Vitest + jsdom. Hay 11 pruebas: el spec base `src/app/app.spec.ts` verifica que la aplicación se cree y renderice el `router-outlet` y el contenedor de toasts; `clinical-notes.component.spec.ts` cubre la carga de notas, el estado vacío, el alta manual, la edición, la eliminación con confirmación y el manejo de errores de la API.
+Angular usa Vitest + jsdom. Hay 19 pruebas: el spec base `src/app/app.spec.ts` verifica que la aplicación se cree y renderice el `router-outlet` y el contenedor de toasts; `clinical-notes.component.spec.ts` cubre la carga de notas, el estado vacío, el alta manual, la edición, la eliminación con confirmación y el manejo de errores de la API; `agenda.utils.spec.ts` valida el cálculo de semana, suma de días, horas de la agenda y formato de fecha/hora sin desfase de zona horaria.
 
 ### Verificación manual
 
 1. Inicia la base, la API y el frontend (`start-db.ps1`, `start-api.ps1`, `start-web.ps1`).
 2. Entra con `admin@denticare.bo` / `DentiCare2026!`.
-3. Revisa `/radiografias`: sube un estudio, ábrelo en el visor, prueba zoom/rotación, descárgalo y elimínalo.
-4. En el presupuesto, baja a **Evolución clínica**, presiona **Dictar nota**, habla y detente. Verifica que aparezca la transcripción, el audio y que puedas editarla o eliminarla.
-5. Si borras contenido demo, restaura con `python manage.py seed_demo`.
+3. Revisa `/pacientes`: busca por C.I., abre la ficha, edita un teléfono y guarda.
+4. Revisa `/agenda`: alterna día/semana, agenda una cita en una hora libre e intenta crear otra que se cruce para ver el mensaje de solapamiento.
+5. Revisa `/radiografias`: sube un estudio, ábrelo en el visor, prueba zoom/rotación, descárgalo y elimínalo.
+6. En el presupuesto, baja a **Evolución clínica**, presiona **Dictar nota**, habla y detente. Verifica que aparezca la transcripción, el audio y que puedas editarla o eliminarla.
+7. Si borras contenido demo, restaura con `python manage.py seed_demo`.
 
 ## Próximas pantallas
 
-La intención es continuar replicando los diseños de Stitch (agenda, dashboard, pacientes, odontograma, etc.). Falta recibir la URL o los archivos del resto de diseños para continuar. El visor DICOM con Cornerstone.js queda planificado para una iteración posterior.
+La intención es continuar replicando los diseños de Stitch. Quedan el **Dashboard General**, la **Configuración & Roles**, el **odontograma FDI** y el **reporte de ingresos**. El visor DICOM con Cornerstone.js queda planificado para una iteración posterior.

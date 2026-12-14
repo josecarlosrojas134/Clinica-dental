@@ -2,7 +2,6 @@
 
 import math
 import random
-import shutil
 from pathlib import Path
 
 from django.conf import settings
@@ -258,7 +257,19 @@ def create_demo_radiographs(patient, uploaded_by):
 
     demo_root = Path(settings.MEDIA_ROOT) / DEMO_DIR
     if demo_root.exists():
-        shutil.rmtree(demo_root)
+        # En Windows (OneDrive, antivirus o el servidor activo) la carpeta puede
+        # estar bloqueada. Se limpia archivo por archivo y se continúa; las
+        # imágenes se vuelven a escribir en la misma ruta.
+        for path in demo_root.iterdir():
+            try:
+                if path.is_file():
+                    path.unlink()
+            except OSError:
+                pass
+        try:
+            demo_root.rmdir()
+        except OSError:
+            pass
     Radiograph.objects.filter(is_demo=True).delete()
 
     builders = {

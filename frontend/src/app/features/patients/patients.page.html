@@ -1,0 +1,502 @@
+<div class="mx-auto w-full max-w-[1400px] space-y-5 px-4 py-6 sm:px-6">
+  <!-- Header -->
+  <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">Gestión clínica</span>
+        <span class="text-[10px] text-outline">/</span>
+        <span class="text-[10px] font-semibold text-primary">Pacientes</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="font-display text-[24px] font-bold tracking-[-0.02em] text-ink sm:text-[28px]">Pacientes</h1>
+        <span class="rounded-full bg-surface-high px-2.5 py-0.5 font-mono text-[10px] font-semibold text-primary">OS-v2.4 Fichas</span>
+      </div>
+      <p class="text-[12px] text-muted">Ficha clínica, convenios y alertas médicas de cada paciente.</p>
+    </div>
+
+    <div class="no-print flex flex-wrap items-center gap-2.5">
+      <a routerLink="/agenda" class="btn-secondary">
+        <span class="material-symbols-outlined text-[18px] text-primary">calendar_month</span>
+        Ver agenda
+      </a>
+      <button type="button" class="btn-primary" (click)="openNew()">
+        <span class="material-symbols-outlined text-[18px]">person_add</span>
+        + Nuevo paciente
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid gap-3 sm:grid-cols-3">
+    <div class="card flex items-center gap-3 p-4">
+      <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-primary">
+        <span class="material-symbols-outlined text-[22px]">groups</span>
+      </div>
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">Pacientes registrados</p>
+        <p class="font-display text-[22px] font-bold leading-tight text-ink">{{ total() }}</p>
+      </div>
+    </div>
+    <div class="card flex items-center gap-3 p-4">
+      <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-mint-soft text-mint-dark">
+        <span class="material-symbols-outlined text-[22px]">verified_user</span>
+      </div>
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">Con convenio</p>
+        <p class="font-display text-[22px] font-bold leading-tight text-ink">{{ withInsurance() }}</p>
+      </div>
+    </div>
+    <div class="card flex items-center gap-3 p-4">
+      <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-coral-soft text-coral-dark">
+        <span class="material-symbols-outlined text-[22px]">warning</span>
+      </div>
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">Con alergias</p>
+        <p class="font-display text-[22px] font-bold leading-tight text-ink">{{ withAllergies() }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex w-full items-center gap-2.5 rounded-lg border border-surface-high bg-surface-low px-3.5 py-2.5 transition-all focus-within:border-primary focus-within:bg-surface-lowest sm:max-w-md">
+      <span class="material-symbols-outlined text-[18px] text-outline">search</span>
+      <input
+        type="search"
+        [formControl]="searchControl"
+        class="w-full bg-transparent text-[12px] text-ink placeholder:text-outline focus:outline-none"
+        placeholder="Buscar por nombre, C.I. o teléfono..."
+      />
+    </div>
+    <p class="text-[11px] font-medium text-muted">
+      {{ patients().length }} de {{ total() }} pacientes
+    </p>
+  </div>
+
+  @if (loadError()) {
+    <div class="card flex items-center gap-3 border-coral/30 bg-coral-soft p-4 text-coral-dark">
+      <span class="material-symbols-outlined text-[20px]">error</span>
+      <p class="text-[12px] font-medium">{{ loadError() }}</p>
+      <button type="button" class="btn-secondary ml-auto" (click)="load()">Reintentar</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="card animate-pulse space-y-3 p-5">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <div class="flex items-center gap-4">
+          <div class="h-10 w-10 rounded-full bg-surface-high"></div>
+          <div class="h-4 w-48 rounded bg-surface-high"></div>
+          <div class="ml-auto h-4 w-24 rounded bg-surface-low"></div>
+        </div>
+      }
+    </div>
+  } @else if (patients().length === 0) {
+    <div class="card flex flex-col items-center gap-3 p-12 text-center">
+      <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+        <span class="material-symbols-outlined text-[28px]">person_search</span>
+      </div>
+      <h2 class="font-display text-[18px] font-bold text-ink">
+        @if (searchControl.value) { Sin resultados para "{{ searchControl.value }}" } @else { Todavía no hay pacientes }
+      </h2>
+      <p class="max-w-md text-[12px] leading-6 text-muted">
+        @if (searchControl.value) {
+          Prueba con otro nombre, apellido o número de C.I.
+        } @else {
+          Registra el primer paciente para comenzar a crear presupuestos y citas.
+        }
+      </p>
+      @if (!searchControl.value) {
+        <button type="button" class="btn-primary mt-1" (click)="openNew()">
+          <span class="material-symbols-outlined text-[18px]">person_add</span>
+          Registrar paciente
+        </button>
+      }
+    </div>
+  } @else {
+    <!-- Tabla escritorio -->
+    <div class="card hidden overflow-hidden md:block">
+      <table class="w-full border-collapse text-left">
+        <thead>
+          <tr class="border-b border-surface-high bg-surface-low text-[10px] uppercase tracking-[0.08em] text-muted">
+            <th class="px-5 py-3 font-semibold">Paciente</th>
+            <th class="px-4 py-3 font-semibold">Edad</th>
+            <th class="px-4 py-3 font-semibold">Teléfono</th>
+            <th class="px-4 py-3 font-semibold">Convenio</th>
+            <th class="px-4 py-3 font-semibold">Alertas</th>
+            <th class="px-4 py-3 font-semibold">Estado</th>
+            <th class="px-5 py-3 text-right font-semibold">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (patient of patients(); track patient.id) {
+            <tr class="border-b border-surface-high/60 transition-colors last:border-0 hover:bg-surface-low/60">
+              <td class="px-5 py-3">
+                <button type="button" class="flex items-center gap-3 text-left" (click)="openEdit(patient)">
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary">
+                    {{ patient.initials }}
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block truncate text-[13px] font-semibold text-ink">{{ patient.full_name }}</span>
+                    <span class="block text-[11px] text-muted">{{ patient.document_type_display }} {{ patient.document_number }}</span>
+                  </span>
+                </button>
+              </td>
+              <td class="px-4 py-3 text-[12px] text-muted">
+                {{ patient.age !== null ? patient.age + ' años' : '—' }}
+              </td>
+              <td class="px-4 py-3 text-[12px] text-ink">{{ patient.phone || '—' }}</td>
+              <td class="px-4 py-3">
+                @if (patient.insurance_provider) {
+                  <span class="pill bg-mint-soft text-mint-dark">
+                    {{ patient.insurance_provider }}
+                    @if (patient.insurance_discount_percent) {
+                      · {{ patient.insurance_discount_percent }}%
+                    }
+                  </span>
+                } @else {
+                  <span class="text-[12px] text-muted">Particular</span>
+                }
+              </td>
+              <td class="px-4 py-3">
+                @if (patient.allergies) {
+                  <span class="pill bg-coral-soft text-coral-dark" [title]="patient.allergies">
+                    <span class="material-symbols-outlined text-[13px]">warning</span>
+                    Alergias
+                  </span>
+                } @else {
+                  <span class="text-[12px] text-muted">—</span>
+                }
+              </td>
+              <td class="px-4 py-3">
+                @if (patient.is_active) {
+                  <span class="pill bg-mint-soft text-mint-dark">Activo</span>
+                } @else {
+                  <span class="pill bg-surface-high text-muted">Inactivo</span>
+                }
+              </td>
+              <td class="px-5 py-3">
+                <div class="flex items-center justify-end gap-1">
+                  @if (whatsappLink(patient)) {
+                    <a
+                      [href]="whatsappLink(patient)"
+                      target="_blank"
+                      rel="noopener"
+                      class="flex h-8 w-8 items-center justify-center rounded-lg text-mint-dark transition hover:bg-mint-soft"
+                      title="Escribir por WhatsApp"
+                    >
+                      <span class="material-symbols-outlined text-[18px]">chat</span>
+                    </a>
+                  }
+                  <button
+                    type="button"
+                    class="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-ink"
+                    [title]="patient.is_active ? 'Marcar como inactivo' : 'Reactivar'"
+                    (click)="toggleActive(patient)"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">
+                      {{ patient.is_active ? 'person_off' : 'person_check' }}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    class="flex h-8 w-8 items-center justify-center rounded-lg text-primary transition hover:bg-primary-soft"
+                    title="Editar ficha"
+                    (click)="openEdit(patient)"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">edit</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Tarjetas móvil -->
+    <div class="space-y-3 md:hidden">
+      @for (patient of patients(); track patient.id) {
+        <button type="button" class="card w-full p-4 text-left" (click)="openEdit(patient)">
+          <div class="flex items-start gap-3">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[12px] font-bold text-primary">
+              {{ patient.initials }}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <p class="truncate text-[13px] font-semibold text-ink">{{ patient.full_name }}</p>
+                @if (patient.is_active) {
+                  <span class="pill shrink-0 bg-mint-soft text-mint-dark">Activo</span>
+                } @else {
+                  <span class="pill shrink-0 bg-surface-high text-muted">Inactivo</span>
+                }
+              </div>
+              <p class="mt-0.5 text-[11px] text-muted">
+                {{ patient.document_type_display }} {{ patient.document_number }}
+                @if (patient.age !== null) { · {{ patient.age }} años }
+              </p>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                <span class="pill bg-surface-low text-muted">
+                  <span class="material-symbols-outlined text-[13px]">call</span>
+                  {{ patient.phone || 'Sin teléfono' }}
+                </span>
+                @if (patient.insurance_provider) {
+                  <span class="pill bg-mint-soft text-mint-dark">{{ patient.insurance_provider }}</span>
+                }
+                @if (patient.allergies) {
+                  <span class="pill bg-coral-soft text-coral-dark">Alergias</span>
+                }
+              </div>
+            </div>
+          </div>
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<!-- Modal de ficha -->
+@if (modalOpen()) {
+  <div class="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" (click)="closeModal()">
+    <div
+      class="max-h-[92vh] w-full max-w-3xl animate-fade-up overflow-y-auto rounded-t-2xl bg-surface-lowest shadow-modal sm:rounded-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-surface-high bg-surface-lowest px-5 py-4">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
+            {{ editing() ? 'Editar ficha' : 'Nuevo registro' }}
+          </p>
+          <h2 class="font-display text-[20px] font-bold text-ink">
+            {{ editing() ? editing()!.full_name : 'Registrar paciente' }}
+          </h2>
+        </div>
+        <button
+          type="button"
+          class="flex h-9 w-9 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-ink"
+          aria-label="Cerrar"
+          (click)="closeModal()"
+        >
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <form class="space-y-6 px-5 py-5" (ngSubmit)="save()">
+        @if (formError()) {
+          <div class="flex items-start gap-2 rounded-xl border border-coral/30 bg-coral-soft p-3 text-[12px] font-medium text-coral-dark">
+            <span class="material-symbols-outlined text-[18px]">error</span>
+            <span>{{ formError() }}</span>
+          </div>
+        }
+
+        <section class="space-y-3">
+          <h3 class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+            <span class="material-symbols-outlined text-[17px]">badge</span>
+            Datos personales
+          </h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label class="label" for="p-first">Nombres *</label>
+              <input
+                id="p-first"
+                class="field mt-1"
+                [ngModel]="form().first_name"
+                (ngModelChange)="patch('first_name', $event)"
+                name="first_name"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <div>
+              <label class="label" for="p-last">Apellidos *</label>
+              <input
+                id="p-last"
+                class="field mt-1"
+                [ngModel]="form().last_name"
+                (ngModelChange)="patch('last_name', $event)"
+                name="last_name"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <div>
+              <label class="label" for="p-doctype">Tipo de documento</label>
+              <select
+                id="p-doctype"
+                class="field mt-1"
+                [ngModel]="form().document_type"
+                (ngModelChange)="patch('document_type', $event)"
+                name="document_type"
+              >
+                <option value="CI">Cédula de Identidad</option>
+                <option value="NIT">NIT</option>
+                <option value="PASSPORT">Pasaporte</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="p-doc">Número de documento *</label>
+              <input
+                id="p-doc"
+                class="field mt-1"
+                [ngModel]="form().document_number"
+                (ngModelChange)="patch('document_number', $event)"
+                name="document_number"
+                placeholder="8541236-CB"
+                required
+              />
+            </div>
+            <div>
+              <label class="label" for="p-birth">Fecha de nacimiento</label>
+              <input
+                id="p-birth"
+                type="date"
+                class="field mt-1"
+                [ngModel]="form().birth_date"
+                (ngModelChange)="patch('birth_date', $event)"
+                name="birth_date"
+              />
+            </div>
+            <div>
+              <label class="label" for="p-city">Ciudad</label>
+              <input
+                id="p-city"
+                class="field mt-1"
+                [ngModel]="form().city"
+                (ngModelChange)="patch('city', $event)"
+                name="city"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-3">
+          <h3 class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+            <span class="material-symbols-outlined text-[17px]">contact_phone</span>
+            Contacto
+          </h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label class="label" for="p-phone">Teléfono / WhatsApp</label>
+              <input
+                id="p-phone"
+                type="tel"
+                class="field mt-1"
+                [ngModel]="form().phone"
+                (ngModelChange)="patch('phone', $event)"
+                name="phone"
+                placeholder="59170000000"
+              />
+            </div>
+            <div>
+              <label class="label" for="p-email">Correo electrónico</label>
+              <input
+                id="p-email"
+                type="email"
+                class="field mt-1"
+                [ngModel]="form().email"
+                (ngModelChange)="patch('email', $event)"
+                name="email"
+              />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label" for="p-address">Dirección</label>
+              <input
+                id="p-address"
+                class="field mt-1"
+                [ngModel]="form().address"
+                (ngModelChange)="patch('address', $event)"
+                name="address"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-3">
+          <h3 class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+            <span class="material-symbols-outlined text-[17px]">verified_user</span>
+            Convenio y alertas médicas
+          </h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label class="label" for="p-insurance">Convenio / seguro</label>
+              <input
+                id="p-insurance"
+                class="field mt-1"
+                [ngModel]="form().insurance_provider"
+                (ngModelChange)="patch('insurance_provider', $event)"
+                name="insurance_provider"
+                placeholder="Caja Petrolera de Salud"
+              />
+            </div>
+            <div>
+              <label class="label" for="p-discount">Descuento del convenio (%)</label>
+              <input
+                id="p-discount"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                class="field mt-1"
+                [ngModel]="form().insurance_discount_percent"
+                (ngModelChange)="patch('insurance_discount_percent', $event)"
+                name="insurance_discount_percent"
+              />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label" for="p-allergies">Alergias</label>
+              <input
+                id="p-allergies"
+                class="field mt-1"
+                [ngModel]="form().allergies"
+                (ngModelChange)="patch('allergies', $event)"
+                name="allergies"
+                placeholder="Penicilina, látex, anestesia..."
+              />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label" for="p-notes">Notas médicas</label>
+              <textarea
+                id="p-notes"
+                rows="3"
+                class="mt-1 w-full rounded-lg border border-outline-soft/80 bg-surface-lowest px-3.5 py-2.5 text-[13px] text-ink outline-none transition-all placeholder:text-outline/80 focus:border-primary focus:ring-[3px] focus:ring-primary/15"
+                [ngModel]="form().medical_notes"
+                (ngModelChange)="patch('medical_notes', $event)"
+                name="medical_notes"
+                placeholder="Antecedentes, medicación, condiciones relevantes..."
+              ></textarea>
+            </div>
+          </div>
+
+          @if (editing()) {
+            <label class="flex items-center gap-2.5 rounded-xl border border-surface-high bg-surface-low px-3.5 py-3">
+              <input
+                type="checkbox"
+                class="h-4 w-4 rounded border-outline-soft text-primary focus:ring-primary/30"
+                [ngModel]="form().is_active"
+                (ngModelChange)="patch('is_active', $event)"
+                name="is_active"
+              />
+              <span class="text-[12px] font-medium text-ink">Paciente activo</span>
+              <span class="text-[11px] text-muted">Los pacientes inactivos se conservan en el historial.</span>
+            </label>
+          }
+        </section>
+
+        <div class="sticky bottom-0 -mx-5 flex flex-col-reverse gap-2 border-t border-surface-high bg-surface-lowest px-5 py-4 sm:flex-row sm:justify-end">
+          <button type="button" class="btn-secondary" (click)="closeModal()" [disabled]="saving()">
+            Cancelar
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="saving()">
+            @if (saving()) {
+              <span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+              Guardando...
+            } @else {
+              <span class="material-symbols-outlined text-[18px]">save</span>
+              {{ editing() ? 'Guardar cambios' : 'Registrar paciente' }}
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

@@ -5,7 +5,7 @@ Documentación de todos los endpoints expuestos por el backend de DentiCare Pro.
 - **Base URL:** `http://127.0.0.1:8000/api/`
 - **Formato:** JSON (`application/json`), salvo la subida de radiografías que usa `multipart/form-data`.
 - **Autenticación:** JWT Bearer. Todas las rutas requieren token excepto `login`, `refresh` y `health`.
-- **Paginación:** `{ "count", "next", "previous", "results" }`, 50 registros por página (`?page=N`).
+- **Paginación:** `{ "count", "next", "previous", "results" }`, 50 registros por página (`?page=N`, `?page_size=N` hasta 200).
 - **Fechas:** ISO `YYYY-MM-DD`. **Fechas/hora:** ISO 8601. **Montos:** números JSON en bolivianos (`Bs`).
 - **Raíz navegable:** `GET /api/` (con token) muestra los recursos disponibles.
 
@@ -16,13 +16,14 @@ Documentación de todos los endpoints expuestos por el backend de DentiCare Pro.
 3. [Clínicas](#3-clínicas)
 4. [Profesionales](#4-profesionales)
 5. [Pacientes](#5-pacientes)
-6. [Tratamientos](#6-tratamientos)
-7. [Presupuestos](#7-presupuestos)
-8. [Radiografías](#8-radiografías)
-9. [Notas clínicas y dictado por voz](#9-notas-clínicas-y-dictado-por-voz)
-10. [Media y administración](#10-media-y-administración)
-11. [Errores](#11-errores)
-12. [Resumen de rutas](#12-resumen-de-rutas)
+6. [Agenda de citas](#6-agenda-de-citas)
+7. [Tratamientos](#7-tratamientos)
+8. [Presupuestos](#8-presupuestos)
+9. [Radiografías](#9-radiografías)
+10. [Notas clínicas y dictado por voz](#10-notas-clínicas-y-dictado-por-voz)
+11. [Media y administración](#11-media-y-administración)
+12. [Errores](#12-errores)
+13. [Resumen de rutas](#13-resumen-de-rutas)
 
 ---
 
@@ -176,8 +177,10 @@ CRUD completo (`ModelViewSet`).
 | Parámetro | Ejemplo | Descripción |
 | --- | --- | --- |
 | `search` | `?search=Valentina` | Busca en nombre, apellido, C.I., teléfono y email |
+| `is_active` | `?is_active=true` | Filtra activos (`true`/`1`) o inactivos (`false`/`0`) |
 | `ordering` | `?ordering=last_name` | `last_name` o `created_at` |
 | `page` | `?page=2` | Página |
+| `page_size` | `?page_size=200` | Tamaño de página (máx. 200) |
 
 **Body de creación**
 
@@ -205,7 +208,7 @@ CRUD completo (`ModelViewSet`).
 
 | Campo | Tipo | Obligatorio | Notas |
 | --- | --- | --- | --- |
-| `clinic` | entero | Sí | FK a clínica |
+| `clinic` | entero | No | Si se omite, se asigna la clínica del usuario o la primera activa |
 | `first_name` | string | Sí | Máx. 100 |
 | `last_name` | string | Sí | Máx. 100 |
 | `document_type` | enum | No | `CI`, `NIT`, `PASSPORT` (default `CI`) |
@@ -223,9 +226,110 @@ CRUD completo (`ModelViewSet`).
 
 **Solo lectura:** `id`, `full_name`, `initials`, `age`, `document_type_display`.
 
+**Errores de validación**
+
+- `document_number`: ya existe un paciente con ese documento en la clínica.
+- `insurance_discount_percent`: debe estar entre 0 y 100.
+
 ---
 
-## 6. Tratamientos
+## 6. Agenda de citas
+
+CRUD completo (`ModelViewSet`). Cada cita pertenece al paciente, a un profesional opcional, a un tratamiento opcional y opcionalmente a un presupuesto. La clínica y el autor se asignan automáticamente a partir del paciente y del usuario autenticado.
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/appointments/` | Lista y filtros de la agenda |
+| `POST` | `/api/appointments/` | Crea una cita |
+| `GET` | `/api/appointments/{id}/` | Detalle |
+| `PUT` | `/api/appointments/{id}/` | Reemplaza la cita |
+| `PATCH` | `/api/appointments/{id}/` | Actualización parcial (por ejemplo, solo `status`) |
+| `DELETE` | `/api/appointments/{id}/` | Elimina la cita |
+
+**Parámetros de lista**
+
+| Parámetro | Ejemplo | Descripción |
+| --- | --- | --- |
+| `date` | `?date=2026-12-14` | Citas de un día específico |
+| `start` | `?start=2026-12-14` | Desde esa fecha (inclusive, por fecha local) |
+| `end` | `?end=2026-12-20` | Hasta esa fecha (inclusive, por fecha local) |
+| `patient` | `?patient=1` | Filtra por paciente |
+| `professional` | `?professional=1` | Filtra por profesional |
+| `status` | `?status=CONFIRMED` | Filtra por estado |
+| `search` | `?search=Valentina` | Busca en paciente, documento, tratamiento y observaciones |
+| `ordering` | `?ordering=start_at` | `start_at`, `created_at`, `updated_at` |
+| `page_size` | `?page_size=200` | Tamaño de página (máx. 200) |
+
+**Body de creación**
+
+```json
+{
+  "patient": 1,
+  "professional": 1,
+  "treatment": 3,
+  "budget": 1,
+  "start_at": "2026-12-15T09:00:00",
+  "duration_minutes": 90,
+  "status": "SCHEDULED",
+  "notes": "Paciente con sensibilidad previa en pieza 16."
+}
+```
+
+**Campos**
+
+| Campo | Tipo | Obligatorio | Notas |
+| --- | --- | --- | --- |
+| `patient` | entero | Sí | Debe estar activo |
+| `professional` | entero | No | Si se omite, la cita queda sin profesional asignado |
+| `treatment` | entero | No | Tratamiento del catálogo |
+| `budget` | entero | No | Presupuesto relacionado |
+| `start_at` | datetime | Sí | Fecha y hora de inicio (`YYYY-MM-DDTHH:MM:SS`) |
+| `duration_minutes` | entero | No | Default 30, entre 5 y 480 |
+| `status` | enum | No | Default `SCHEDULED` |
+| `notes` | string | No | Observaciones |
+
+**Solo lectura:** `id`, `clinic`, `patient_name`, `patient_document`, `patient_phone`, `professional_name`, `professional_color`, `treatment_name`, `status_display`, `end_at`, `created_by`, `created_by_name`, `is_demo`, `created_at`, `updated_at`.
+
+**Estados**
+
+| Valor | Etiqueta |
+| --- | --- |
+| `SCHEDULED` | Agendada |
+| `CONFIRMED` | Confirmada |
+| `IN_PROGRESS` | En atención |
+| `COMPLETED` | Atendida |
+| `NO_SHOW` | No asistió |
+| `CANCELLED` | Cancelada |
+
+**Validaciones de solapamiento**
+
+- El backend rechaza una cita si el **profesional** ya tiene otra cita activa que se cruce en el mismo horario.
+- También rechaza si el **paciente** ya tiene otra cita activa en ese horario, aunque sea con otro profesional.
+- Las citas `CANCELLED` y `NO_SHOW` no bloquean horarios.
+- Las citas contiguas (una termina cuando empieza la otra) están permitidas.
+
+Respuesta `400` de ejemplo:
+
+```json
+{
+  "start_at": [
+    "Dra. Sofía Jenkins ya tiene una cita de 09:00 a 10:00 con Valentina Silva Morán."
+  ]
+}
+```
+
+**Cambio rápido de estado**
+
+```http
+PATCH /api/appointments/12/
+Content-Type: application/json
+
+{ "status": "COMPLETED" }
+```
+
+---
+
+## 7. Tratamientos
 
 CRUD completo. El listado devuelve solo tratamientos activos.
 
@@ -281,7 +385,7 @@ CRUD completo. El listado devuelve solo tratamientos activos.
 
 ---
 
-## 7. Presupuestos
+## 8. Presupuestos
 
 Lectura de presupuestos + acciones clínicas/financieras. No permite crear ni eliminar presupuestos por API en esta versión.
 
@@ -462,7 +566,7 @@ Registra un pago sobre una cuota del presupuesto.
 
 ---
 
-## 8. Radiografías
+## 9. Radiografías
 
 CRUD completo + estadísticas. Los archivos se guardan en `media/radiographs/<paciente>/<año>/<mes>/`.
 
@@ -592,7 +696,7 @@ Elimina el registro y el archivo físico del almacenamiento. Responde `204 No Co
 
 ---
 
-## 9. Notas clínicas y dictado por voz
+## 10. Notas clínicas y dictado por voz
 
 Historial de evolución clínica por paciente. Cada nota puede ser manual o dictada por voz; las notas de voz guardan también el archivo de audio original. La transcripción se realiza localmente con `faster-whisper`, sin enviar el audio a servicios externos.
 
@@ -730,7 +834,7 @@ Variables de entorno: `WHISPER_MODEL` (default `small`), `WHISPER_DEVICE` (`cpu`
 
 ---
 
-## 10. Media y administración
+## 11. Media y administración
 
 | Ruta | Descripción |
 | --- | --- |
@@ -742,7 +846,7 @@ En producción, `/media/` debe servirse desde Nginx, un volumen persistente o al
 
 ---
 
-## 11. Errores
+## 12. Errores
 
 | Código | Cuándo ocurre |
 | --- | --- |
@@ -787,7 +891,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/radiographs/stats/" -Headers $
 
 ---
 
-## 12. Resumen de rutas
+## 13. Resumen de rutas
 
 | Módulo | Rutas | Métodos |
 | --- | --- | --- |
@@ -796,6 +900,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/radiographs/stats/" -Headers $
 | Clínicas | `/api/clinics/`, `/api/clinics/{id}/` | `GET` |
 | Profesionales | `/api/professionals/`, `/api/professionals/{id}/` | `GET` |
 | Pacientes | `/api/patients/`, `/api/patients/{id}/` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| Citas | `/api/appointments/`, `/api/appointments/{id}/` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
 | Tratamientos | `/api/treatments/`, `/api/treatments/{id}/` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
 | Presupuestos | `/api/budgets/`, `/api/budgets/{id}/` | `GET` |
 | Ítems de presupuesto | `/api/budgets/{id}/items/`, `/api/budgets/{id}/items/{item_id}/` | `POST`, `PATCH` |
@@ -823,4 +928,4 @@ cd backend
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Cobertura actual: autenticación, totales de presupuesto, alta de ítems, cambio de estado, validaciones de pagos, subida de radiografías, formatos, límite de 20 MB, pieza FDI, filtros, estadísticas, borrado físico del archivo, notas clínicas manuales, dictado con transcripción simulada, validaciones de audio, filtros, edición y borrado físico del audio.
+Cobertura actual (54 pruebas): pacientes (alta, clínica automática, C.I. duplicado por clínica, descuento, filtros, búsqueda y edición), agenda de citas (creación, solapamiento por profesional y paciente, citas contiguas y canceladas, duración, filtros, búsqueda, cambio de estado y borrado), autenticación, totales de presupuesto, alta de ítems, cambio de estado, validaciones de pagos, limpieza de datos demo, subida de radiografías, formatos, límite de 20 MB, pieza FDI, filtros, estadísticas, borrado físico del archivo, notas clínicas manuales, dictado con transcripción simulada, validaciones de audio, filtros, edición y borrado físico del audio.

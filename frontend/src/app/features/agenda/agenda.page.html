@@ -1,0 +1,306 @@
+<div class="mx-auto w-full max-w-[1400px] space-y-5 px-4 py-6 sm:px-6">
+  <!-- Header -->
+  <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">Gestión clínica</span>
+        <span class="text-[10px] text-outline">/</span>
+        <span class="text-[10px] font-semibold text-primary">Agenda</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="font-display text-[24px] font-bold tracking-[-0.02em] text-ink sm:text-[28px]">Agenda de citas</h1>
+        <span class="rounded-full bg-surface-high px-2.5 py-0.5 font-mono text-[10px] font-semibold text-primary">OS-v2.4 Agenda</span>
+      </div>
+      <p class="text-[12px] text-muted">Organiza los sillones, confirma asistencias y evita cruces de horario.</p>
+    </div>
+
+    <div class="no-print flex flex-wrap items-center gap-2.5">
+      <div class="flex items-center rounded-xl border border-outline-soft/60 bg-surface-lowest p-1">
+        <button
+          type="button"
+          class="rounded-lg px-3 py-1.5 text-[12px] font-semibold transition"
+          [class]="view() === 'day' ? 'bg-primary text-white shadow-sm' : 'text-muted hover:text-ink'"
+          (click)="setView('day')"
+        >
+          Día
+        </button>
+        <button
+          type="button"
+          class="rounded-lg px-3 py-1.5 text-[12px] font-semibold transition"
+          [class]="view() === 'week' ? 'bg-primary text-white shadow-sm' : 'text-muted hover:text-ink'"
+          (click)="setView('week')"
+        >
+          Semana
+        </button>
+      </div>
+
+      <button type="button" class="btn-primary" (click)="openNew()">
+        <span class="material-symbols-outlined text-[18px]">event_available</span>
+        + Nueva cita
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="card flex items-center gap-3 p-4">
+      <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-primary">
+        <span class="material-symbols-outlined text-[22px]">event</span>
+      </div>
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">Citas en vista</p>
+        <p class="font-display text-[22px] font-bold leading-tight text-ink">{{ appointments().length }}</p>
+      </div>
+    </div>
+    <div class="card flex items-center gap-3 p-4">
+      <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-soft text-amber-dark">
+        <span class="material-symbols-outlined text-[22px]">schedule</span>
+      </div>
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">Por atender</p>
+        <p class="font-display text-[22px] font-bold leading-tight text-ink">{{ pendingCount() }}</p>
+      </div>
+    </div>
+    <div class="card flex items-center gap-3 p-4">
+      <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-mint-soft text-mint-dark">
+        <span class="material-symbols-outlined text-[22px]">task_alt</span>
+      </div>
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">Atendidas</p>
+        <p class="font-display text-[22px] font-bold leading-tight text-ink">{{ completedCount() }}</p>
+      </div>
+    </div>
+    <div class="card flex items-center gap-3 p-4">
+      <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-coral-soft text-coral-dark">
+        <span class="material-symbols-outlined text-[22px]">person_off</span>
+      </div>
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">No asistió</p>
+        <p class="font-display text-[22px] font-bold leading-tight text-ink">{{ noShowCount() }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra de navegación -->
+  <div class="card flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        class="flex h-9 w-9 items-center justify-center rounded-lg border border-outline-soft/60 text-muted transition hover:border-primary/40 hover:text-primary"
+        [attr.aria-label]="view() === 'day' ? 'Día anterior' : 'Semana anterior'"
+        (click)="move(-1)"
+      >
+        <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+      </button>
+      <div class="min-w-[180px] text-center">
+        <p class="font-display text-[15px] font-bold capitalize text-ink">{{ selectedLabel() }}</p>
+        <p class="text-[10px] font-medium uppercase tracking-[0.08em] text-muted">{{ month() }}</p>
+      </div>
+      <button
+        type="button"
+        class="flex h-9 w-9 items-center justify-center rounded-lg border border-outline-soft/60 text-muted transition hover:border-primary/40 hover:text-primary"
+        [attr.aria-label]="view() === 'day' ? 'Día siguiente' : 'Semana siguiente'"
+        (click)="move(1)"
+      >
+        <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+      </button>
+      <button type="button" class="btn-secondary ml-1 h-9 px-3 text-[12px]" (click)="goToday()">
+        Hoy
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="flex items-center gap-2 text-[11px] font-semibold text-muted" for="agenda-prof">
+        Profesional
+        <select
+          id="agenda-prof"
+          class="field h-9 py-0 pl-3 pr-8 text-[12px]"
+          [ngModel]="professionalFilter()"
+          (ngModelChange)="setProfessional($event)"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (professional of professionals(); track professional.id) {
+            <option [ngValue]="professional.id">{{ professional.full_name }}</option>
+          }
+        </select>
+      </label>
+      @if (!isToday()) {
+        <span class="pill bg-amber-soft text-amber-dark">Vista fuera de hoy</span>
+      }
+    </div>
+  </div>
+
+  <!-- Tira de la semana -->
+  <div class="card grid grid-cols-7 gap-1 p-2">
+    @for (day of weekStrip(); track day.date) {
+      <button
+        type="button"
+        class="flex flex-col items-center gap-0.5 rounded-xl px-1 py-2 transition"
+        [class]="
+          day.isSelected
+            ? 'bg-primary text-white shadow-sm'
+            : day.isToday
+              ? 'bg-primary-soft text-primary'
+              : 'text-muted hover:bg-surface-low hover:text-ink'
+        "
+        (click)="selectDate(day.date)"
+      >
+        <span class="text-[10px] font-semibold uppercase tracking-[0.06em]">{{ day.weekday }}</span>
+        <span class="font-display text-[16px] font-bold leading-none">{{ day.number }}</span>
+        <span
+          class="mt-0.5 h-1 w-1 rounded-full"
+          [class]="day.count > 0 ? (day.isSelected ? 'bg-white' : 'bg-primary') : 'bg-transparent'"
+        ></span>
+      </button>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="card flex items-center gap-3 border-coral/30 bg-coral-soft p-4 text-coral-dark">
+      <span class="material-symbols-outlined text-[20px]">error</span>
+      <p class="text-[12px] font-medium">{{ error() }}</p>
+      <button type="button" class="btn-secondary ml-auto" (click)="loadAppointments()">Reintentar</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="card animate-pulse space-y-3 p-5">
+      @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+        <div class="flex items-center gap-4">
+          <div class="h-3 w-12 rounded bg-surface-high"></div>
+          <div class="h-10 flex-1 rounded-lg bg-surface-low"></div>
+        </div>
+      }
+    </div>
+  } @else if (view() === 'day') {
+    <!-- Vista día -->
+    <div class="card overflow-hidden">
+      <div class="flex items-center justify-between gap-3 border-b border-surface-high bg-surface-low px-4 py-2.5">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">
+          Horario 07:00 – 21:00
+        </p>
+        <p class="hidden text-[10px] text-muted sm:block">Haz clic en una hora libre para agendar</p>
+      </div>
+
+      <div class="divide-y divide-surface-high/60">
+        @for (row of hourRows(); track row.hour) {
+          <div class="flex min-h-[62px]">
+            <div class="w-16 shrink-0 border-r border-surface-high/60 bg-surface-low/50 px-2 py-2 text-right">
+              <span class="font-mono text-[11px] font-semibold text-muted">{{ row.label }}</span>
+            </div>
+            <div class="min-w-0 flex-1 p-1.5">
+              @if (row.items.length === 0) {
+                <button
+                  type="button"
+                  class="group flex h-full min-h-[48px] w-full items-center gap-2 rounded-lg px-3 text-left text-[11px] text-outline transition hover:bg-primary-soft/50 hover:text-primary"
+                  (click)="openAt(row.hour)"
+                >
+                  <span class="material-symbols-outlined text-[15px] opacity-0 transition group-hover:opacity-100">add</span>
+                  <span class="opacity-0 transition group-hover:opacity-100">Agendar a las {{ row.label }}</span>
+                </button>
+              } @else {
+                <div class="space-y-1.5">
+                  @for (appointment of row.items; track appointment.id) {
+                    <div (click)="$event.stopPropagation()">
+                      <app-appointment-card
+                        [appointment]="appointment"
+                        (edit)="openEdit($event)"
+                        (changeStatus)="changeStatus($event)"
+                      />
+                    </div>
+                  }
+                  <button
+                    type="button"
+                    class="flex w-full items-center gap-1 rounded-lg px-3 py-1 text-left text-[10px] font-medium text-outline transition hover:bg-primary-soft/50 hover:text-primary"
+                    (click)="openAt(row.hour)"
+                  >
+                    <span class="material-symbols-outlined text-[14px]">add</span>
+                    Agregar en este horario
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (appointments().length === 0) {
+      <div class="card flex flex-col items-center gap-3 p-10 text-center">
+        <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+          <span class="material-symbols-outlined text-[28px]">event_busy</span>
+        </div>
+        <h2 class="font-display text-[17px] font-bold text-ink">Sin citas para este día</h2>
+        <p class="max-w-md text-[12px] leading-6 text-muted">
+          Aprovecha los espacios libres de la línea de tiempo para agendar un paciente.
+        </p>
+        <button type="button" class="btn-primary mt-1" (click)="openNew()">
+          <span class="material-symbols-outlined text-[18px]">event_available</span>
+          Agendar cita
+        </button>
+      </div>
+    }
+  } @else {
+    <!-- Vista semana -->
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto">
+        <div class="min-w-[860px]">
+          <div class="grid grid-cols-7 border-b border-surface-high bg-surface-low">
+            @for (column of dayColumns(); track column.date) {
+              <div class="border-r border-surface-high/60 px-2 py-2.5 text-center last:border-r-0">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.06em]" [class]="column.isToday ? 'text-primary' : 'text-muted'">
+                  {{ column.weekday }}
+                </p>
+                <p class="font-display text-[15px] font-bold" [class]="column.isToday ? 'text-primary' : 'text-ink'">
+                  {{ column.number }}
+                </p>
+                <button
+                  type="button"
+                  class="mt-1 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-primary transition hover:bg-primary-soft"
+                  (click)="openNew(column.date)"
+                >
+                  <span class="material-symbols-outlined text-[13px]">add</span>
+                  Cita
+                </button>
+              </div>
+            }
+          </div>
+
+          <div class="grid min-h-[420px] grid-cols-7">
+            @for (column of dayColumns(); track column.date) {
+              <div
+                class="space-y-1.5 border-r border-surface-high/60 p-1.5 last:border-r-0"
+                [class]="column.isToday ? 'bg-primary-soft/30' : ''"
+              >
+                @for (appointment of column.items; track appointment.id) {
+                  <app-appointment-card
+                    [appointment]="appointment"
+                    [compact]="true"
+                    (edit)="openEdit($event)"
+                    (changeStatus)="changeStatus($event)"
+                  />
+                }
+                @if (column.items.length === 0) {
+                  <p class="px-1 py-3 text-center text-[10px] text-outline">Libre</p>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+@if (modalOpen()) {
+  <app-appointment-modal
+    [appointment]="editing()"
+    [initialDate]="modalDate()"
+    [initialTime]="modalTime()"
+    [professionals]="professionals()"
+    [treatments]="treatments()"
+    (closed)="closeModal()"
+    (saved)="onSaved($event)"
+    (deleted)="onDeleted()"
+  />
+}

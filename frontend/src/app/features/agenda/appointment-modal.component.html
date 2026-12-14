@@ -1,0 +1,243 @@
+<div
+  class="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+  (click)="close()"
+>
+  <div
+    class="max-h-[92vh] w-full max-w-xl animate-fade-up overflow-y-auto rounded-t-2xl bg-surface-lowest shadow-modal sm:rounded-2xl"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-start justify-between gap-3 border-b border-surface-high px-5 py-4">
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
+          {{ appointment() ? 'Editar cita' : 'Nueva cita' }}
+        </p>
+        <h2 class="font-display text-[20px] font-bold text-ink">
+          {{ appointment() ? appointment()!.patient_name : 'Agendar paciente' }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        class="flex h-9 w-9 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-ink"
+        aria-label="Cerrar"
+        (click)="close()"
+      >
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <form class="space-y-4 px-5 py-5" (ngSubmit)="save()">
+      @if (error()) {
+        <div class="flex items-start gap-2 rounded-xl border border-coral/30 bg-coral-soft p-3 text-[12px] font-medium text-coral-dark">
+          <span class="material-symbols-outlined text-[18px]">error</span>
+          <span>{{ error() }}</span>
+        </div>
+      }
+
+      <!-- Paciente -->
+      <div>
+        <label class="label" for="a-patient">Paciente *</label>
+
+        @if (selectedPatient(); as patient) {
+          <div class="mt-1 flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary-soft px-3.5 py-2.5">
+            <div class="min-w-0">
+              <p class="truncate text-[12px] font-semibold text-primary-dark">{{ patient.name }}</p>
+              <p class="text-[11px] text-primary/80">{{ patient.document }}</p>
+            </div>
+            <button
+              type="button"
+              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-primary transition hover:bg-primary/10"
+              title="Cambiar paciente"
+              (click)="clearPatient()"
+            >
+              <span class="material-symbols-outlined text-[17px]">close</span>
+            </button>
+          </div>
+        } @else {
+          <div class="relative mt-1">
+            <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-outline">
+              search
+            </span>
+            <input
+              id="a-patient"
+              type="search"
+              class="field pl-10"
+              [formControl]="patientQuery"
+              (focus)="openDropdown()"
+              placeholder="Buscar por nombre, apellido o C.I..."
+              autocomplete="off"
+            />
+
+            @if (dropdownOpen()) {
+              <div class="fixed inset-0 z-20" (click)="closeDropdown()" aria-hidden="true"></div>
+              <div class="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-outline-soft/50 bg-surface-lowest p-1 shadow-modal">
+                @if (searching()) {
+                  <p class="flex items-center gap-2 px-3 py-2 text-[11px] text-muted">
+                    <span class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                    Buscando...
+                  </p>
+                } @else if (results().length === 0) {
+                  <p class="px-3 py-2 text-[11px] text-muted">
+                    Sin resultados. Escribe al menos 2 letras o registra al paciente primero.
+                  </p>
+                } @else {
+                  @for (patient of results(); track patient.id) {
+                    <button
+                      type="button"
+                      class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-surface-low"
+                      (click)="selectPatient(patient)"
+                    >
+                      <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[10px] font-bold text-primary">
+                        {{ patient.initials }}
+                      </span>
+                      <span class="min-w-0">
+                        <span class="block truncate text-[12px] font-semibold text-ink">{{ patient.full_name }}</span>
+                        <span class="block text-[10px] text-muted">
+                          {{ patient.document_type_display }} {{ patient.document_number }}
+                          @if (patient.phone) { · {{ patient.phone }} }
+                        </span>
+                      </span>
+                    </button>
+                  }
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Profesional y tratamiento -->
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="label" for="a-professional">Profesional</label>
+          <select
+            id="a-professional"
+            class="field mt-1"
+            [ngModel]="professionalId()"
+            (ngModelChange)="professionalId.set(numberValue($event))"
+            name="professional"
+          >
+            <option [ngValue]="null">Sin asignar</option>
+            @for (professional of professionals(); track professional.id) {
+              <option [ngValue]="professional.id">{{ professional.full_name }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="label" for="a-treatment">Tratamiento</label>
+          <select
+            id="a-treatment"
+            class="field mt-1"
+            [ngModel]="treatmentId()"
+            (ngModelChange)="onTreatmentChange($event)"
+            name="treatment"
+          >
+            <option [ngValue]="null">Consulta general</option>
+            @for (treatment of treatments(); track treatment.id) {
+              <option [ngValue]="treatment.id">{{ treatment.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Fecha y hora -->
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div>
+          <label class="label" for="a-date">Fecha *</label>
+          <input
+            id="a-date"
+            type="date"
+            class="field mt-1"
+            [ngModel]="date()"
+            (ngModelChange)="date.set($event)"
+            name="date"
+            required
+          />
+        </div>
+        <div>
+          <label class="label" for="a-time">Hora *</label>
+          <input
+            id="a-time"
+            type="time"
+            class="field mt-1"
+            [ngModel]="time()"
+            (ngModelChange)="time.set($event)"
+            name="time"
+            required
+          />
+        </div>
+        <div>
+          <label class="label" for="a-duration">Duración (min)</label>
+          <input
+            id="a-duration"
+            type="number"
+            min="5"
+            max="480"
+            step="5"
+            class="field mt-1"
+            [ngModel]="duration()"
+            (ngModelChange)="duration.set(numberValue($event) ?? 30)"
+            name="duration"
+          />
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="label" for="a-status">Estado</label>
+          <select
+            id="a-status"
+            class="field mt-1"
+            [ngModel]="status()"
+            (ngModelChange)="status.set($event)"
+            name="status"
+          >
+            @for (option of statusOptions; track option.value) {
+              <option [ngValue]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="sm:col-span-1">
+          <label class="label" for="a-notes">Observaciones</label>
+          <input
+            id="a-notes"
+            class="field mt-1"
+            [ngModel]="notes()"
+            (ngModelChange)="notes.set($event)"
+            name="notes"
+            placeholder="Indicaciones, motivo de consulta..."
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-col-reverse gap-2 border-t border-surface-high pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          @if (appointment()) {
+            <button
+              type="button"
+              class="btn-ghost text-coral-dark hover:bg-coral-soft"
+              [disabled]="removing()"
+              (click)="remove()"
+            >
+              <span class="material-symbols-outlined text-[18px]">delete</span>
+              {{ removing() ? 'Eliminando...' : 'Eliminar cita' }}
+            </button>
+          }
+        </div>
+        <div class="flex flex-col-reverse gap-2 sm:flex-row">
+          <button type="button" class="btn-secondary" (click)="close()" [disabled]="saving()">
+            Cancelar
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="saving()">
+            @if (saving()) {
+              <span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+              Guardando...
+            } @else {
+              <span class="material-symbols-outlined text-[18px]">event_available</span>
+              {{ appointment() ? 'Guardar cambios' : 'Agendar cita' }}
+            }
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

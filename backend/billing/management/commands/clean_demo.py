@@ -6,6 +6,7 @@ from billing.models import Budget
 from clinical.models import ClinicalNote
 from imaging.models import Radiograph
 from patients.models import Patient
+from scheduling.models import Appointment
 
 DEMO_PATIENT_DOCUMENT = "8541236-CB"
 DEMO_BUDGET_CODE = "PR-2026-0492"
@@ -62,6 +63,7 @@ class Command(BaseCommand):
             .order_by("id")
         )
         radiographs = list(Radiograph.objects.filter(is_demo=True).order_by("id"))
+        appointments = list(Appointment.objects.filter(is_demo=True).order_by("id"))
 
         patient = Patient.objects.filter(document_number=DEMO_PATIENT_DOCUMENT).first()
         budget = Budget.objects.filter(code=DEMO_BUDGET_CODE).first()
@@ -88,6 +90,13 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"    - #{radiograph.id} {radiograph.title} "
                 f"[{human_size(radiograph.file_size)}]"
+            )
+
+        self.stdout.write(f"  Citas demo: {len(appointments)}")
+        for appointment in appointments:
+            self.stdout.write(
+                f"    - #{appointment.id} {appointment.start_at:%d/%m/%Y %H:%M} "
+                f"{appointment.patient.full_name} [{appointment.get_status_display()}]"
             )
 
         if patient:
@@ -148,6 +157,9 @@ class Command(BaseCommand):
                     radiograph.file.delete(save=False)
                 radiograph.delete()
 
+            for appointment in appointments:
+                appointment.delete()
+
             if options["include_seed"] and patient and not blockers:
                 if budget:
                     budget.delete()
@@ -156,8 +168,8 @@ class Command(BaseCommand):
         self.stdout.write("")
         self.stdout.write(
             self.style.SUCCESS(
-                f"Listo: {len(notes)} nota(s) y {len(radiographs)} radiografía(s) "
-                "demo eliminadas con sus archivos."
+                f"Listo: {len(notes)} nota(s), {len(radiographs)} radiografía(s) "
+                f"y {len(appointments)} cita(s) demo eliminadas."
             )
         )
         if options["include_seed"] and patient and not blockers:
@@ -182,6 +194,9 @@ class Command(BaseCommand):
 
         if Radiograph.objects.filter(patient=patient, is_demo=False).exists():
             blockers.append("radiografías reales")
+
+        if Appointment.objects.filter(patient=patient, is_demo=False).exists():
+            blockers.append("citas reales")
 
         other_budgets = Budget.objects.filter(patient=patient)
         if budget:

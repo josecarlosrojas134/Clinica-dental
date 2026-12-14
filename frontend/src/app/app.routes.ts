@@ -39,26 +39,12 @@ export const routes: Routes = [
       {
         path: 'agenda',
         loadComponent: () =>
-          import('./features/placeholder/placeholder.page').then((m) => m.PlaceholderPage),
-        data: {
-          eyebrow: 'Gestión clínica',
-          title: 'Agenda de Citas',
-          description:
-            'Calendario por sillón y profesional, confirmación por WhatsApp y control de inasistencias.',
-          icon: 'calendar_month',
-        },
+          import('./features/agenda/agenda.page').then((m) => m.AgendaPage),
       },
       {
         path: 'pacientes',
         loadComponent: () =>
-          import('./features/placeholder/placeholder.page').then((m) => m.PlaceholderPage),
-        data: {
-          eyebrow: 'Gestión clínica',
-          title: 'Pacientes & Odontograma',
-          description:
-            'Ficha clínica completa, odontograma interactivo FDI, periodontograma y evolución de tratamientos.',
-          icon: 'dentistry',
-        },
+          import('./features/patients/patients.page').then((m) => m.PatientsPage),
       },
       {
         path: 'radiografias',

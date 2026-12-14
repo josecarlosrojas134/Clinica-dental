@@ -13,6 +13,7 @@ from catalog.views import TreatmentViewSet
 from clinical.views import ClinicalNoteViewSet
 from imaging.views import RadiographViewSet
 from patients.views import PatientViewSet
+from scheduling.views import AppointmentViewSet
 
 router = DefaultRouter()
 router.register("clinics", ClinicViewSet, basename="clinic")
@@ -22,6 +23,7 @@ router.register("treatments", TreatmentViewSet, basename="treatment")
 router.register("budgets", BudgetViewSet, basename="budget")
 router.register("radiographs", RadiographViewSet, basename="radiograph")
 router.register("clinical-notes", ClinicalNoteViewSet, basename="clinical-note")
+router.register("appointments", AppointmentViewSet, basename="appointment")
 
 
 def health(_request):

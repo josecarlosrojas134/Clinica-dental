@@ -5,6 +5,8 @@ import { Observable } from 'rxjs';
 import { API_URL } from './api.config';
 import {
   AddBudgetItemPayload,
+  Appointment,
+  AppointmentPayload,
   Budget,
   BudgetList,
   Clinic,
@@ -14,6 +16,8 @@ import {
   ItemStatus,
   Paginated,
   Patient,
+  PatientPayload,
+  Professional,
   Radiograph,
   RadiographStats,
   RegisterPaymentPayload,
@@ -67,10 +71,69 @@ export class ApiService {
     return this.http.post<Budget>(`${API_URL}/budgets/${budgetId}/payments/`, payload);
   }
 
-  getPatients(params: { search?: string; pageSize?: number } = {}): Observable<Paginated<Patient>> {
+  getPatients(
+    params: { search?: string; pageSize?: number; isActive?: boolean } = {},
+  ): Observable<Paginated<Patient>> {
     let httpParams = new HttpParams().set('page_size', String(params.pageSize ?? 100));
     if (params.search) httpParams = httpParams.set('search', params.search);
+    if (params.isActive !== undefined) {
+      httpParams = httpParams.set('is_active', String(params.isActive));
+    }
     return this.http.get<Paginated<Patient>>(`${API_URL}/patients/`, { params: httpParams });
+  }
+
+  createPatient(payload: PatientPayload): Observable<Patient> {
+    return this.http.post<Patient>(`${API_URL}/patients/`, payload);
+  }
+
+  updatePatient(id: number, payload: Partial<PatientPayload>): Observable<Patient> {
+    return this.http.patch<Patient>(`${API_URL}/patients/${id}/`, payload);
+  }
+
+  getProfessionals(): Observable<Paginated<Professional>> {
+    return this.http.get<Paginated<Professional>>(`${API_URL}/professionals/`);
+  }
+
+  getAppointments(
+    params: {
+      date?: string;
+      start?: string;
+      end?: string;
+      patient?: number;
+      professional?: number;
+      status?: string;
+      search?: string;
+      pageSize?: number;
+    } = {},
+  ): Observable<Paginated<Appointment>> {
+    let httpParams = new HttpParams().set('page_size', String(params.pageSize ?? 200));
+    if (params.date) httpParams = httpParams.set('date', params.date);
+    if (params.start) httpParams = httpParams.set('start', params.start);
+    if (params.end) httpParams = httpParams.set('end', params.end);
+    if (params.patient) httpParams = httpParams.set('patient', String(params.patient));
+    if (params.professional) {
+      httpParams = httpParams.set('professional', String(params.professional));
+    }
+    if (params.status) httpParams = httpParams.set('status', params.status);
+    if (params.search) httpParams = httpParams.set('search', params.search);
+    return this.http.get<Paginated<Appointment>>(`${API_URL}/appointments/`, {
+      params: httpParams,
+    });
+  }
+
+  createAppointment(payload: AppointmentPayload): Observable<Appointment> {
+    return this.http.post<Appointment>(`${API_URL}/appointments/`, payload);
+  }
+
+  updateAppointment(
+    id: number,
+    payload: Partial<AppointmentPayload>,
+  ): Observable<Appointment> {
+    return this.http.patch<Appointment>(`${API_URL}/appointments/${id}/`, payload);
+  }
+
+  deleteAppointment(id: number): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/appointments/${id}/`);
   }
 
   getRadiographs(

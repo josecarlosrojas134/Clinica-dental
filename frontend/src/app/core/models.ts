@@ -179,8 +179,11 @@ export interface BudgetAudit {
 export interface Professional {
   id: number;
   full_name: string;
+  email?: string;
+  clinic?: Clinic | null;
   specialty: string;
   license_number: string;
+  color?: string;
 }
 
 export interface Budget {
@@ -344,4 +347,67 @@ export interface DictateClinicalNotePayload {
   title?: string;
   audio: Blob;
   filename?: string;
+}
+
+export interface PatientPayload {
+  clinic?: number;
+  first_name: string;
+  last_name: string;
+  document_type: 'CI' | 'NIT' | 'PASSPORT';
+  document_number: string;
+  birth_date: string | null;
+  phone: string;
+  email: string;
+  address: string;
+  city: string;
+  insurance_provider: string;
+  insurance_discount_percent: number;
+  allergies: string;
+  medical_notes: string;
+  is_active: boolean;
+}
+
+export type AppointmentStatus =
+  | 'SCHEDULED'
+  | 'CONFIRMED'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'NO_SHOW'
+  | 'CANCELLED';
+
+export interface Appointment {
+  id: number;
+  clinic: number;
+  patient: number;
+  patient_name: string;
+  patient_document: string;
+  patient_phone: string;
+  professional: number | null;
+  professional_name: string | null;
+  professional_color: string;
+  treatment: number | null;
+  treatment_name: string | null;
+  budget: number | null;
+  start_at: string;
+  end_at: string;
+  duration_minutes: number;
+  status: AppointmentStatus;
+  status_display: string;
+  notes: string;
+  created_by: number | null;
+  created_by_name: string | null;
+  is_demo: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AppointmentPayload {
+  patient: number;
+  professional?: number | null;
+  treatment?: number | null;
+  budget?: number | null;
+  start_at: string;
+  duration_minutes: number;
+  status?: AppointmentStatus;
+  notes?: string;
 }

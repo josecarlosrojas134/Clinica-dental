@@ -1,5 +1,7 @@
 from rest_framework import filters, viewsets
 
+from accounts.models import Clinic
+
 from .models import Patient
 from .serializers import PatientSerializer
 
@@ -12,4 +14,23 @@ class PatientViewSet(viewsets.ModelViewSet):
     ordering = ["last_name", "first_name"]
 
     def get_queryset(self):
-        return Patient.objects.select_related("clinic").all()
+        queryset = Patient.objects.select_related("clinic").all()
+
+        is_active = self.request.query_params.get("is_active")
+        if is_active in {"true", "1"}:
+            queryset = queryset.filter(is_active=True)
+        elif is_active in {"false", "0"}:
+            queryset = queryset.filter(is_active=False)
+
+        return queryset
+
+    def perform_create(self, serializer):
+        if serializer.validated_data.get("clinic"):
+            serializer.save()
+            return
+
+        professional = getattr(self.request.user, "professional", None)
+        clinic = getattr(professional, "clinic", None)
+        if clinic is None:
+            clinic = Clinic.objects.filter(is_active=True).order_by("id").first()
+        serializer.save(clinic=clinic)
