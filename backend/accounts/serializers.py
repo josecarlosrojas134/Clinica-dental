@@ -9,7 +9,17 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "email", "full_name", "role", "role_display", "phone", "avatar_url", "professional"]
+        fields = [
+            "id",
+            "email",
+            "full_name",
+            "role",
+            "role_display",
+            "phone",
+            "avatar_url",
+            "clinic",
+            "professional",
+        ]
 
     def get_professional(self, obj):
         professional = getattr(obj, "professional", None)

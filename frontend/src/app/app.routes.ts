@@ -47,6 +47,13 @@ export const routes: Routes = [
           import('./features/patients/patients.page').then((m) => m.PatientsPage),
       },
       {
+        path: 'pacientes/:id/ficha',
+        loadComponent: () =>
+          import('./features/patient-record/patient-record.page').then(
+            (m) => m.PatientRecordPage,
+          ),
+      },
+      {
         path: 'radiografias',
         loadComponent: () =>
           import('./features/radiographs/radiographs.page').then((m) => m.RadiographsPage),

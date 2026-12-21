@@ -1,0 +1,541 @@
+<section class="card overflow-hidden">
+  <div class="flex flex-col gap-3 border-b border-outline-soft/30 bg-surface-low px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-center gap-3">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+        <span class="material-symbols-outlined text-[21px]">history_edu</span>
+      </div>
+      <div>
+        <h2 class="font-display text-[14px] font-semibold text-ink">Historia clínica</h2>
+        <p class="text-[10px] leading-4 text-muted">
+          Antecedentes médicos, alergias, hábitos y signos vitales del paciente.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      @if (!canEdit() && !loading()) {
+        <span class="pill bg-surface-container text-muted">
+          <span class="material-symbols-outlined text-[14px]">visibility</span>
+          Solo lectura
+        </span>
+      }
+      @if (canEdit() && !loading() && !editing()) {
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="history() ? openEdit() : openCreate()"
+        >
+          <span class="material-symbols-outlined text-[17px]">
+            {{ history() ? 'edit' : 'add' }}
+          </span>
+          {{ history() ? 'Editar historia' : 'Registrar historia' }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="p-5">
+    @if (loading()) {
+      <div class="animate-pulse space-y-4">
+        <div class="h-20 rounded-xl bg-surface-low"></div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="h-24 rounded-xl bg-surface-low"></div>
+          <div class="h-24 rounded-xl bg-surface-low"></div>
+        </div>
+        <div class="h-24 rounded-xl bg-surface-low"></div>
+      </div>
+    } @else if (loadError()) {
+      <div class="rounded-xl border border-coral/20 bg-coral-soft px-4 py-5 text-center">
+        <p class="text-[11px] font-medium text-coral-dark">{{ loadError() }}</p>
+        <button type="button" class="btn-secondary mt-3" (click)="loadHistory()">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          Reintentar
+        </button>
+      </div>
+    } @else if (editing()) {
+      <form class="space-y-5" (ngSubmit)="save()">
+        @if (formError()) {
+          <div class="flex items-start gap-2 rounded-xl border border-coral/30 bg-coral-soft p-3 text-[12px] font-medium text-coral-dark">
+            <span class="material-symbols-outlined text-[18px]">error</span>
+            <span>{{ formError() }}</span>
+          </div>
+        }
+
+        <section class="space-y-3">
+          <h3 class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+            <span class="material-symbols-outlined text-[17px]">clinical_notes</span>
+            Motivo de consulta y antecedentes
+          </h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <label class="label" for="mh-chief">Motivo de consulta</label>
+              <textarea
+                id="mh-chief"
+                name="chief_complaint"
+                rows="2"
+                class="field mt-1 h-auto min-h-[68px] py-2.5"
+                placeholder="Dolor, control, estética, urgencia..."
+                [ngModel]="form().chief_complaint"
+                (ngModelChange)="patch('chief_complaint', $event)"
+              ></textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label" for="mh-illness">Enfermedad actual</label>
+              <textarea
+                id="mh-illness"
+                name="current_illness"
+                rows="2"
+                class="field mt-1 h-auto min-h-[68px] py-2.5"
+                placeholder="Evolución, características y hallazgos iniciales..."
+                [ngModel]="form().current_illness"
+                (ngModelChange)="patch('current_illness', $event)"
+              ></textarea>
+            </div>
+            <div>
+              <label class="label" for="mh-personal">Antecedentes patológicos personales</label>
+              <textarea
+                id="mh-personal"
+                name="personal_pathological_history"
+                rows="2"
+                class="field mt-1 h-auto min-h-[68px] py-2.5"
+                placeholder="Diabetes, hipertensión, cardiopatías..."
+                [ngModel]="form().personal_pathological_history"
+                (ngModelChange)="patch('personal_pathological_history', $event)"
+              ></textarea>
+            </div>
+            <div>
+              <label class="label" for="mh-family">Antecedentes familiares</label>
+              <textarea
+                id="mh-family"
+                name="family_history"
+                rows="2"
+                class="field mt-1 h-auto min-h-[68px] py-2.5"
+                [ngModel]="form().family_history"
+                (ngModelChange)="patch('family_history', $event)"
+              ></textarea>
+            </div>
+            <div>
+              <label class="label" for="mh-surgical">Antecedentes quirúrgicos</label>
+              <textarea
+                id="mh-surgical"
+                name="surgical_history"
+                rows="2"
+                class="field mt-1 h-auto min-h-[68px] py-2.5"
+                [ngModel]="form().surgical_history"
+                (ngModelChange)="patch('surgical_history', $event)"
+              ></textarea>
+            </div>
+            <div>
+              <label class="label" for="mh-meds">Medicación actual</label>
+              <textarea
+                id="mh-meds"
+                name="medications"
+                rows="2"
+                class="field mt-1 h-auto min-h-[68px] py-2.5"
+                placeholder="Nombre, dosis y frecuencia..."
+                [ngModel]="form().medications"
+                (ngModelChange)="patch('medications', $event)"
+              ></textarea>
+            </div>
+            <div>
+              <label class="label" for="mh-allergies">Alergias</label>
+              <textarea
+                id="mh-allergies"
+                name="allergies"
+                rows="2"
+                class="field mt-1 h-auto min-h-[68px] py-2.5"
+                placeholder="Penicilina, látex, anestésicos..."
+                [ngModel]="form().allergies"
+                (ngModelChange)="patch('allergies', $event)"
+              ></textarea>
+            </div>
+            <div>
+              <label class="label" for="mh-habits">Hábitos</label>
+              <textarea
+                id="mh-habits"
+                name="habits"
+                rows="2"
+                class="field mt-1 h-auto min-h-[68px] py-2.5"
+                placeholder="Tabaquismo, alcohol, bruxismo..."
+                [ngModel]="form().habits"
+                (ngModelChange)="patch('habits', $event)"
+              ></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-3">
+          <h3 class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+            <span class="material-symbols-outlined text-[17px]">monitor_heart</span>
+            Signos vitales y antropometría
+          </h3>
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label class="label" for="mh-blood">Grupo sanguíneo</label>
+              <select
+                id="mh-blood"
+                name="blood_type"
+                class="field mt-1"
+                [ngModel]="form().blood_type"
+                (ngModelChange)="patch('blood_type', $event)"
+              >
+                @for (option of bloodTypes; track option.value) {
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="label" for="mh-bp">Presión arterial</label>
+              <input
+                id="mh-bp"
+                name="blood_pressure"
+                class="field mt-1"
+                placeholder="120/80 mmHg"
+                [ngModel]="form().blood_pressure"
+                (ngModelChange)="patch('blood_pressure', $event)"
+              />
+            </div>
+            <div>
+              <label class="label" for="mh-hr">Frec. cardíaca (lpm)</label>
+              <input
+                id="mh-hr"
+                name="heart_rate"
+                type="number"
+                min="30"
+                max="220"
+                step="1"
+                class="field mt-1"
+                placeholder="60–100"
+                [ngModel]="form().heart_rate"
+                (ngModelChange)="patchNumber('heart_rate', $event)"
+              />
+            </div>
+            <div>
+              <label class="label" for="mh-rr">Frec. respiratoria (rpm)</label>
+              <input
+                id="mh-rr"
+                name="respiratory_rate"
+                type="number"
+                min="5"
+                max="60"
+                step="1"
+                class="field mt-1"
+                placeholder="12–20"
+                [ngModel]="form().respiratory_rate"
+                (ngModelChange)="patchNumber('respiratory_rate', $event)"
+              />
+            </div>
+            <div>
+              <label class="label" for="mh-temp">Temperatura (°C)</label>
+              <input
+                id="mh-temp"
+                name="temperature"
+                type="number"
+                min="30"
+                max="45"
+                step="0.1"
+                class="field mt-1"
+                placeholder="36.5"
+                [ngModel]="form().temperature"
+                (ngModelChange)="patchNumber('temperature', $event)"
+              />
+            </div>
+            <div>
+              <label class="label" for="mh-spo2">Sat. oxígeno (%)</label>
+              <input
+                id="mh-spo2"
+                name="oxygen_saturation"
+                type="number"
+                min="50"
+                max="100"
+                step="1"
+                class="field mt-1"
+                placeholder="98"
+                [ngModel]="form().oxygen_saturation"
+                (ngModelChange)="patchNumber('oxygen_saturation', $event)"
+              />
+            </div>
+            <div>
+              <label class="label" for="mh-weight">Peso (kg)</label>
+              <input
+                id="mh-weight"
+                name="weight_kg"
+                type="number"
+                min="1"
+                max="400"
+                step="0.1"
+                class="field mt-1"
+                placeholder="65.0"
+                [ngModel]="form().weight_kg"
+                (ngModelChange)="patchNumber('weight_kg', $event)"
+              />
+            </div>
+            <div>
+              <label class="label" for="mh-height">Talla (cm)</label>
+              <input
+                id="mh-height"
+                name="height_cm"
+                type="number"
+                min="30"
+                max="250"
+                step="0.1"
+                class="field mt-1"
+                placeholder="165.0"
+                [ngModel]="form().height_cm"
+                (ngModelChange)="patchNumber('height_cm', $event)"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-3">
+          <h3 class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+            <span class="material-symbols-outlined text-[17px]">emergency</span>
+            Contacto de emergencia
+          </h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label class="label" for="mh-em-name">Nombre del contacto</label>
+              <input
+                id="mh-em-name"
+                name="emergency_contact_name"
+                class="field mt-1"
+                [ngModel]="form().emergency_contact_name"
+                (ngModelChange)="patch('emergency_contact_name', $event)"
+              />
+            </div>
+            <div>
+              <label class="label" for="mh-em-phone">Teléfono del contacto</label>
+              <input
+                id="mh-em-phone"
+                name="emergency_contact_phone"
+                type="tel"
+                class="field mt-1"
+                placeholder="59170000000"
+                [ngModel]="form().emergency_contact_phone"
+                (ngModelChange)="patch('emergency_contact_phone', $event)"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-3">
+          <h3 class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+            <span class="material-symbols-outlined text-[17px]">edit_note</span>
+            Observaciones
+          </h3>
+          <textarea
+            id="mh-observations"
+            name="observations"
+            rows="3"
+            class="field h-auto min-h-[80px] py-2.5"
+            placeholder="Observaciones clínicas adicionales..."
+            [ngModel]="form().observations"
+            (ngModelChange)="patch('observations', $event)"
+          ></textarea>
+        </section>
+
+        <div class="flex flex-col-reverse gap-2 border-t border-surface-high pt-4 sm:flex-row sm:justify-end">
+          <button type="button" class="btn-secondary" (click)="cancelEdit()" [disabled]="saving()">
+            Cancelar
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="saving()">
+            @if (saving()) {
+              <span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+              Guardando...
+            } @else {
+              <span class="material-symbols-outlined text-[18px]">save</span>
+              {{ history() ? 'Guardar cambios' : 'Registrar historia' }}
+            }
+          </button>
+        </div>
+      </form>
+    } @else if (history(); as h) {
+      <div class="space-y-5">
+        @if (h.allergies) {
+          <div class="flex items-start gap-3 rounded-xl border border-coral/25 bg-coral-soft px-4 py-3 text-coral-dark">
+            <span class="material-symbols-outlined mt-0.5 text-[19px]">warning</span>
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-[0.08em]">Alergias registradas</p>
+              <p class="mt-0.5 whitespace-pre-line text-[12px] font-medium">{{ h.allergies }}</p>
+            </div>
+          </div>
+        }
+
+        <div class="grid gap-4 lg:grid-cols-2">
+          <section class="rounded-xl border border-outline-soft/40 bg-surface-low p-4">
+            <h3 class="text-[10px] font-bold uppercase tracking-[0.08em] text-muted">Motivo de consulta</h3>
+            <p class="mt-1.5 whitespace-pre-line text-[12px] leading-6 text-ink">
+              {{ h.chief_complaint || 'Sin registrar.' }}
+            </p>
+          </section>
+          <section class="rounded-xl border border-outline-soft/40 bg-surface-low p-4">
+            <h3 class="text-[10px] font-bold uppercase tracking-[0.08em] text-muted">Enfermedad actual</h3>
+            <p class="mt-1.5 whitespace-pre-line text-[12px] leading-6 text-ink">
+              {{ h.current_illness || 'Sin registrar.' }}
+            </p>
+          </section>
+        </div>
+
+        <section class="space-y-3">
+          <h3 class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+            <span class="material-symbols-outlined text-[17px]">clinical_notes</span>
+            Antecedentes
+          </h3>
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest p-3.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Patológicos personales</p>
+              <p class="mt-1 whitespace-pre-line text-[12px] leading-5 text-ink">
+                {{ h.personal_pathological_history || 'Sin registrar.' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest p-3.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Familiares</p>
+              <p class="mt-1 whitespace-pre-line text-[12px] leading-5 text-ink">
+                {{ h.family_history || 'Sin registrar.' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest p-3.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Quirúrgicos</p>
+              <p class="mt-1 whitespace-pre-line text-[12px] leading-5 text-ink">
+                {{ h.surgical_history || 'Sin registrar.' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest p-3.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Medicación actual</p>
+              <p class="mt-1 whitespace-pre-line text-[12px] leading-5 text-ink">
+                {{ h.medications || 'Sin registrar.' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest p-3.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Alergias</p>
+              <p class="mt-1 whitespace-pre-line text-[12px] leading-5 text-ink">
+                {{ h.allergies || 'Sin registrar.' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest p-3.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Hábitos</p>
+              <p class="mt-1 whitespace-pre-line text-[12px] leading-5 text-ink">
+                {{ h.habits || 'Sin registrar.' }}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-3">
+          <h3 class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+            <span class="material-symbols-outlined text-[17px]">monitor_heart</span>
+            Signos vitales y antropometría
+          </h3>
+          <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Grupo sanguíneo</p>
+              <p class="mt-0.5 text-[12px] font-semibold text-ink">{{ h.blood_type_display || '—' }}</p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Presión arterial</p>
+              <p class="mt-0.5 text-[12px] font-semibold text-ink">{{ h.blood_pressure || '—' }}</p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Frec. cardíaca</p>
+              <p class="mt-0.5 text-[12px] font-semibold text-ink">
+                {{ h.heart_rate !== null ? h.heart_rate + ' lpm' : '—' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Frec. respiratoria</p>
+              <p class="mt-0.5 text-[12px] font-semibold text-ink">
+                {{ h.respiratory_rate !== null ? h.respiratory_rate + ' rpm' : '—' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Temperatura</p>
+              <p class="mt-0.5 text-[12px] font-semibold text-ink">
+                {{ h.temperature !== null ? h.temperature + ' °C' : '—' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Sat. oxígeno</p>
+              <p class="mt-0.5 text-[12px] font-semibold text-ink">
+                {{ h.oxygen_saturation !== null ? h.oxygen_saturation + ' %' : '—' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Peso</p>
+              <p class="mt-0.5 text-[12px] font-semibold text-ink">
+                {{ h.weight_kg !== null ? h.weight_kg + ' kg' : '—' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Talla</p>
+              <p class="mt-0.5 text-[12px] font-semibold text-ink">
+                {{ h.height_cm !== null ? h.height_cm + ' cm' : '—' }}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+          <section class="rounded-xl border border-outline-soft/40 bg-surface-low p-4">
+            <h3 class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
+              <span class="material-symbols-outlined text-[15px]">emergency</span>
+              Contacto de emergencia
+            </h3>
+            <p class="mt-1.5 text-[12px] text-ink">
+              {{ h.emergency_contact_name || 'Sin registrar.' }}
+              @if (h.emergency_contact_phone) {
+                <span class="text-muted"> · {{ h.emergency_contact_phone }}</span>
+              }
+            </p>
+          </section>
+          <section class="rounded-xl border border-outline-soft/40 bg-surface-low p-4">
+            <h3 class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
+              <span class="material-symbols-outlined text-[15px]">edit_note</span>
+              Observaciones
+            </h3>
+            <p class="mt-1.5 whitespace-pre-line text-[12px] leading-5 text-ink">
+              {{ h.observations || 'Sin registrar.' }}
+            </p>
+          </section>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-surface-high/70 pt-3 text-[10px] text-muted">
+          @if (h.is_demo) {
+            <span class="pill bg-amber-soft text-amber-dark">Demo</span>
+          }
+          <span>
+            Registrado por {{ h.created_by_name || 'Sistema' }} · {{ h.created_at | dateTime }}
+          </span>
+          @if (h.updated_at !== h.created_at) {
+            <span>
+              Actualizado por {{ h.updated_by_name || 'Sistema' }} · {{ h.updated_at | dateTime }}
+            </span>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="rounded-xl border border-dashed border-outline-soft/60 bg-surface-low px-5 py-10 text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+          <span class="material-symbols-outlined text-[26px]">history_edu</span>
+        </div>
+        <h3 class="mt-3 font-display text-[13px] font-semibold text-ink">
+          Aún no se registró la historia clínica
+        </h3>
+        <p class="mx-auto mt-1 max-w-md text-[11px] leading-5 text-muted">
+          @if (canEdit()) {
+            Registra los antecedentes, alergias, hábitos y signos vitales del paciente para
+            tener una ficha clínica completa.
+          } @else {
+            El odontólogo o administración puede registrar la historia clínica del paciente.
+          }
+        </p>
+        @if (canEdit()) {
+          <button type="button" class="btn-primary mt-4" (click)="openCreate()">
+            <span class="material-symbols-outlined text-[18px]">add</span>
+            Registrar historia clínica
+          </button>
+        }
+      </div>
+    }
+  </div>
+</section>

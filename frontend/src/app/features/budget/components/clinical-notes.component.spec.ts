@@ -169,4 +169,35 @@ describe('ClinicalNotesComponent', () => {
     expect(component.formatDuration(125)).toBe('2:05');
     expect(component.formatDuration(null)).toBe('0:00');
   });
+
+  it('hides writing controls and blocks mutations in read-only mode', () => {
+    fixture.componentRef.setInput('canEdit', false);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const text = element.textContent ?? '';
+    expect(text).toContain('Solo lectura');
+
+    const buttonText = Array.from(element.querySelectorAll('button'))
+      .map((button) => (button.textContent ?? '').replace(/\s+/g, ' ').trim())
+      .join(' | ');
+    expect(buttonText).not.toContain('Nota manual');
+    expect(buttonText).not.toContain('Dictar nota');
+    expect(element.querySelector('button[title="Editar nota"]')).toBeNull();
+    expect(element.querySelector('button[title="Eliminar nota"]')).toBeNull();
+
+    component.toggleManual();
+    component.manualText.set('Intento de nota');
+    component.saveManual();
+    component.startEdit(baseNote);
+    component.editText.set('Intento de cambio');
+    component.saveEdit(baseNote);
+    component.deleteNote(baseNote);
+
+    expect(component.showManual()).toBe(false);
+    expect(component.editingId()).toBeNull();
+    expect(api.createClinicalNote).not.toHaveBeenCalled();
+    expect(api.updateClinicalNote).not.toHaveBeenCalled();
+    expect(api.deleteClinicalNote).not.toHaveBeenCalled();
+  });
 });

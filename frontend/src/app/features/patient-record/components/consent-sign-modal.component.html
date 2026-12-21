@@ -1,0 +1,224 @@
+<div
+  class="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+  (click)="close()"
+>
+  <div
+    class="flex max-h-[92vh] w-full max-w-2xl animate-fade-up flex-col overflow-hidden rounded-t-2xl bg-surface-lowest shadow-modal sm:rounded-2xl"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-start justify-between gap-3 border-b border-surface-high px-5 py-4">
+      <div class="min-w-0">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
+          {{ isAttach ? 'Recepción · adjuntar escaneo' : 'Firma del consentimiento' }}
+        </p>
+        <h2 class="truncate font-display text-[19px] font-bold text-ink">
+          {{ isAttach ? 'Adjuntar documento firmado' : 'Registrar firma' }}
+        </h2>
+        <p class="mt-0.5 truncate text-[11px] text-muted">{{ consent().title }}</p>
+      </div>
+      <button
+        type="button"
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-ink"
+        aria-label="Cerrar"
+        (click)="close()"
+      >
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+      @if (consent().review_status === 'DRAFT') {
+        <div class="mb-3 flex items-start gap-2 rounded-xl border border-amber/30 bg-amber-soft px-3 py-2.5 text-amber-dark">
+          <span class="material-symbols-outlined mt-0.5 text-[18px]">warning</span>
+          <p class="text-[10px] leading-4">
+            Plantilla en <strong>BORRADOR</strong> pendiente de revisión clínica y legal. El
+            consentimiento conservará esta marca en su copia firmada.
+          </p>
+        </div>
+      }
+
+      <div class="space-y-4">
+        @if (!isAttach) {
+          <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-surface-low p-1.5">
+            <button
+              type="button"
+              class="tab justify-center"
+              [class.tab-active]="method() === 'pad'"
+              [attr.aria-pressed]="method() === 'pad'"
+              (click)="setMethod('pad')"
+            >
+              <span class="material-symbols-outlined text-[17px]">draw</span>
+              Firma en pantalla
+            </button>
+            <button
+              type="button"
+              class="tab justify-center"
+              [class.tab-active]="method() === 'scan'"
+              [attr.aria-pressed]="method() === 'scan'"
+              (click)="setMethod('scan')"
+            >
+              <span class="material-symbols-outlined text-[17px]">scanner</span>
+              Documento escaneado
+            </button>
+          </div>
+        }
+
+        @if (!isAttach && method() === 'pad') {
+          <app-signature-pad />
+        } @else {
+          <div class="space-y-2">
+            <label
+              class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-outline-soft/70 bg-surface-low px-4 py-7 text-center transition hover:border-primary/50 hover:bg-primary-soft/30"
+            >
+              <span class="material-symbols-outlined text-[28px] text-primary">upload_file</span>
+              <span class="text-[12px] font-semibold text-ink">
+                Seleccionar documento escaneado
+              </span>
+              <span class="text-[10px] text-muted">PDF, PNG, JPG o WEBP · máximo 10 MB</span>
+              <input
+                #scanInput
+                type="file"
+                class="sr-only"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
+                (change)="onScanSelected($event)"
+              />
+            </label>
+
+            @if (scanFile(); as file) {
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-mint/30 bg-mint-soft px-3 py-2">
+                <div class="flex min-w-0 items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-mint-dark">description</span>
+                  <div class="min-w-0">
+                    <p class="truncate text-[11px] font-semibold text-ink">{{ file.name }}</p>
+                    <p class="text-[10px] text-muted">{{ formatSize(file.size) }}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white hover:text-coral-dark"
+                  aria-label="Quitar archivo"
+                  (click)="clearScan()"
+                >
+                  <span class="material-symbols-outlined text-[17px]">close</span>
+                </button>
+              </div>
+            }
+
+            @if (scanError()) {
+              <p class="text-[10px] font-medium text-coral-dark">{{ scanError() }}</p>
+            }
+          </div>
+        }
+
+        <section class="grid gap-3 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label class="label" for="cs-name">Nombre completo de quien firma *</label>
+            <input
+              id="cs-name"
+              name="signed_by_name"
+              class="field mt-1"
+              placeholder="Nombre y apellidos"
+              [ngModel]="signedByName()"
+              (ngModelChange)="signedByName.set($event)"
+            />
+          </div>
+          <div>
+            <label class="label" for="cs-relationship">Firma en calidad de</label>
+            <select
+              id="cs-relationship"
+              name="signer_relationship"
+              class="field mt-1"
+              [ngModel]="signerRelationship()"
+              (ngModelChange)="signerRelationship.set($event)"
+            >
+              @for (option of signerOptions; track option.value) {
+                <option [ngValue]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="label" for="cs-document">Documento de quien firma</label>
+            <input
+              id="cs-document"
+              name="signer_document_number"
+              class="field mt-1"
+              placeholder="C.I. 8541236-CB"
+              [ngModel]="signerDocument()"
+              (ngModelChange)="signerDocument.set($event)"
+            />
+          </div>
+
+          @if (consent().requires_witness) {
+            <div>
+              <label class="label" for="cs-witness">Nombre del testigo *</label>
+              <input
+                id="cs-witness"
+                name="witness_name"
+                class="field mt-1"
+                placeholder="Nombre completo del testigo"
+                [ngModel]="witnessName()"
+                (ngModelChange)="witnessName.set($event)"
+              />
+            </div>
+            <div>
+              <label class="label" for="cs-witness-doc">Documento del testigo</label>
+              <input
+                id="cs-witness-doc"
+                name="witness_document_number"
+                class="field mt-1"
+                placeholder="C.I. del testigo"
+                [ngModel]="witnessDocument()"
+                (ngModelChange)="witnessDocument.set($event)"
+              />
+            </div>
+          }
+
+          <div class="sm:col-span-2">
+            <label class="label" for="cs-notes">Observaciones</label>
+            <textarea
+              id="cs-notes"
+              name="notes"
+              rows="2"
+              class="field mt-1 h-auto min-h-[68px] py-2.5"
+              placeholder="Observaciones sobre la firma o el documento..."
+              [ngModel]="notes()"
+              (ngModelChange)="notes.set($event)"
+            ></textarea>
+          </div>
+        </section>
+
+        @if (isAttach) {
+          <div class="flex items-start gap-2 rounded-xl border border-sky/20 bg-sky/5 px-3 py-2.5 text-[10px] leading-4 text-muted">
+            <span class="material-symbols-outlined text-[17px] text-sky">info</span>
+            <span>
+              Adjunta el consentimiento firmado en papel. Al guardarlo, el consentimiento quedará
+              como <strong>firmado por documento escaneado</strong> y ya no podrá editarse.
+            </span>
+          </div>
+        }
+
+        @if (formError()) {
+          <div class="flex items-start gap-2 rounded-xl border border-coral/30 bg-coral-soft p-3 text-[12px] font-medium text-coral-dark">
+            <span class="material-symbols-outlined text-[18px]">error</span>
+            <span>{{ formError() }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="flex flex-col-reverse gap-2 border-t border-surface-high px-5 py-4 sm:flex-row sm:justify-end">
+      <button type="button" class="btn-secondary" (click)="close()" [disabled]="saving()">
+        Cancelar
+      </button>
+      <button type="button" class="btn-primary" [disabled]="saving()" (click)="submit()">
+        @if (saving()) {
+          <span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+          Guardando...
+        } @else {
+          <span class="material-symbols-outlined text-[18px]">verified</span>
+          {{ isAttach ? 'Adjuntar escaneo' : 'Firmar consentimiento' }}
+        }
+      </button>
+    </div>
+  </div>
+</div>

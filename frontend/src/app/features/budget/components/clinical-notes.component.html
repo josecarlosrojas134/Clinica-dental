@@ -7,7 +7,11 @@
       <div>
         <h2 class="font-display text-[14px] font-semibold text-ink">Evolución clínica</h2>
         <p class="text-[10px] leading-4 text-muted">
-          Dicta tus notas: se transcriben y guardan con su audio y fecha de registro.
+          @if (canEdit()) {
+            Dicta tus notas: se transcriben y guardan con su audio y fecha de registro.
+          } @else {
+            Consulta de las notas clínicas registradas para este paciente.
+          }
         </p>
       </div>
     </div>
@@ -18,24 +22,31 @@
           {{ notes().length }} nota(s)
         </span>
       }
-      <button
-        type="button"
-        class="btn-secondary justify-center"
-        (click)="toggleManual()"
-        [disabled]="recording() || processing()"
-      >
-        <span class="material-symbols-outlined text-[17px] text-muted">edit_note</span>
-        Nota manual
-      </button>
-      <button
-        type="button"
-        class="btn-primary justify-center"
-        (click)="startRecording()"
-        [disabled]="recording() || processing()"
-      >
-        <span class="material-symbols-outlined text-[18px]">mic</span>
-        Dictar nota
-      </button>
+      @if (canEdit()) {
+        <button
+          type="button"
+          class="btn-secondary justify-center"
+          (click)="toggleManual()"
+          [disabled]="recording() || processing()"
+        >
+          <span class="material-symbols-outlined text-[17px] text-muted">edit_note</span>
+          Nota manual
+        </button>
+        <button
+          type="button"
+          class="btn-primary justify-center"
+          (click)="startRecording()"
+          [disabled]="recording() || processing()"
+        >
+          <span class="material-symbols-outlined text-[18px]">mic</span>
+          Dictar nota
+        </button>
+      } @else {
+        <span class="pill col-span-2 justify-center gap-1.5 bg-surface-container text-muted sm:col-span-1">
+          <span class="material-symbols-outlined text-[14px]">visibility</span>
+          Solo lectura
+        </span>
+      }
     </div>
   </div>
 
@@ -98,7 +109,7 @@
       </div>
     }
 
-    @if (showManual()) {
+    @if (canEdit() && showManual()) {
       <div class="rounded-xl border border-primary/20 bg-primary-soft/60 p-4">
         <label class="label mb-1.5 block" for="manual-clinical-note">Nota clínica manual</label>
         <textarea
@@ -173,27 +184,29 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-1">
-              <button
-                type="button"
-                class="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-primary"
-                title="Editar nota"
-                (click)="startEdit(note)"
-              >
-                <span class="material-symbols-outlined text-[17px]">edit</span>
-              </button>
-              <button
-                type="button"
-                class="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-coral-soft hover:text-coral-dark"
-                title="Eliminar nota"
-                [disabled]="deletingId() === note.id"
-                (click)="deleteNote(note)"
-              >
-                <span class="material-symbols-outlined text-[17px]">
-                  {{ deletingId() === note.id ? 'hourglass_top' : 'delete' }}
-                </span>
-              </button>
-            </div>
+            @if (canEdit()) {
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  class="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-primary"
+                  title="Editar nota"
+                  (click)="startEdit(note)"
+                >
+                  <span class="material-symbols-outlined text-[17px]">edit</span>
+                </button>
+                <button
+                  type="button"
+                  class="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-coral-soft hover:text-coral-dark"
+                  title="Eliminar nota"
+                  [disabled]="deletingId() === note.id"
+                  (click)="deleteNote(note)"
+                >
+                  <span class="material-symbols-outlined text-[17px]">
+                    {{ deletingId() === note.id ? 'hourglass_top' : 'delete' }}
+                  </span>
+                </button>
+              </div>
+            }
           </div>
 
           @if (editingId() === note.id) {
@@ -241,12 +254,18 @@
           </div>
           <h3 class="mt-3 font-display text-[13px] font-semibold text-ink">Aún no hay notas clínicas</h3>
           <p class="mx-auto mt-1 max-w-sm text-[10px] leading-5 text-muted">
-            Presiona “Dictar nota”, habla y al detenerte se guardará la transcripción completa junto con el audio.
+            @if (canEdit()) {
+              Presiona “Dictar nota”, habla y al detenerte se guardará la transcripción completa junto con el audio.
+            } @else {
+              Cuando el odontólogo registre una evolución clínica, podrás consultarla aquí.
+            }
           </p>
-          <button type="button" class="btn-primary mt-4" (click)="startRecording()">
-            <span class="material-symbols-outlined text-[18px]">mic</span>
-            Dictar la primera nota
-          </button>
+          @if (canEdit()) {
+            <button type="button" class="btn-primary mt-4" (click)="startRecording()">
+              <span class="material-symbols-outlined text-[18px]">mic</span>
+              Dictar la primera nota
+            </button>
+          }
         </div>
       }
     }

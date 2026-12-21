@@ -1,0 +1,38 @@
+<div class="space-y-2">
+  <div class="relative overflow-hidden rounded-xl border-2 border-dashed border-outline-soft/70 bg-white">
+    <canvas
+      #canvas
+      class="block h-[200px] w-full cursor-crosshair touch-none"
+      style="touch-action: none"
+      aria-label="Área para dibujar la firma"
+      (pointerdown)="start($event)"
+      (pointermove)="move($event)"
+      (pointerup)="end($event)"
+      (pointerleave)="end($event)"
+      (pointercancel)="end($event)"
+    ></canvas>
+
+    @if (!hasInk()) {
+      <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span class="material-symbols-outlined text-[28px] text-outline-soft">draw</span>
+        <p class="mt-1 text-[11px] font-medium text-outline">Firma aquí con el dedo, lápiz o mouse</p>
+        <p class="text-[10px] text-outline/80">Usa el área completa para una firma legible</p>
+      </div>
+    }
+  </div>
+
+  <div class="flex items-center justify-between gap-2">
+    <p class="text-[10px] text-muted">
+      La firma se guarda como imagen PNG privada y no tiene URL pública.
+    </p>
+    <button
+      type="button"
+      class="btn-ghost px-2.5 py-1.5 text-[11px]"
+      [disabled]="!hasInk()"
+      (click)="clear()"
+    >
+      <span class="material-symbols-outlined text-[16px]">ink_eraser</span>
+      Limpiar
+    </button>
+  </div>
+</div>

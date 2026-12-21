@@ -3,7 +3,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from billing.models import Budget
-from clinical.models import ClinicalNote
+from clinical.models import ClinicalNote, MedicalHistory, PatientConsent
 from imaging.models import Radiograph
 from patients.models import Patient
 from scheduling.models import Appointment
@@ -64,6 +64,8 @@ class Command(BaseCommand):
         )
         radiographs = list(Radiograph.objects.filter(is_demo=True).order_by("id"))
         appointments = list(Appointment.objects.filter(is_demo=True).order_by("id"))
+        consents = list(PatientConsent.objects.filter(is_demo=True).order_by("id"))
+        histories = list(MedicalHistory.objects.filter(is_demo=True).order_by("id"))
 
         patient = Patient.objects.filter(document_number=DEMO_PATIENT_DOCUMENT).first()
         budget = Budget.objects.filter(code=DEMO_BUDGET_CODE).first()
@@ -97,6 +99,20 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"    - #{appointment.id} {appointment.start_at:%d/%m/%Y %H:%M} "
                 f"{appointment.patient.full_name} [{appointment.get_status_display()}]"
+            )
+
+        self.stdout.write(f"  Historia clínica demo: {len(histories)}")
+        for history in histories:
+            self.stdout.write(
+                f"    - #{history.id} {history.patient.full_name} "
+                f"[actualizada {history.updated_at:%d/%m/%Y}]"
+            )
+
+        self.stdout.write(f"  Consentimientos demo: {len(consents)}")
+        for consent in consents:
+            self.stdout.write(
+                f"    - #{consent.id} {consent.title} "
+                f"[{consent.get_status_display()}, {consent.patient.full_name}]"
             )
 
         if patient:
@@ -160,6 +176,16 @@ class Command(BaseCommand):
             for appointment in appointments:
                 appointment.delete()
 
+            for consent in consents:
+                if consent.signature_image:
+                    consent.signature_image.delete(save=False)
+                if consent.scanned_document:
+                    consent.scanned_document.delete(save=False)
+                consent.delete()
+
+            for history in histories:
+                history.delete()
+
             if options["include_seed"] and patient and not blockers:
                 if budget:
                     budget.delete()
@@ -168,8 +194,9 @@ class Command(BaseCommand):
         self.stdout.write("")
         self.stdout.write(
             self.style.SUCCESS(
-                f"Listo: {len(notes)} nota(s), {len(radiographs)} radiografía(s) "
-                f"y {len(appointments)} cita(s) demo eliminadas."
+                f"Listo: {len(notes)} nota(s), {len(radiographs)} radiografía(s), "
+                f"{len(appointments)} cita(s), {len(histories)} historia(s) y "
+                f"{len(consents)} consentimiento(s) demo eliminados."
             )
         )
         if options["include_seed"] and patient and not blockers:
@@ -203,5 +230,11 @@ class Command(BaseCommand):
             other_budgets = other_budgets.exclude(id=budget.id)
         if other_budgets.exists():
             blockers.append("otros presupuestos")
+
+        if PatientConsent.objects.filter(patient=patient, is_demo=False).exists():
+            blockers.append("consentimientos informados reales")
+
+        if MedicalHistory.objects.filter(patient=patient, is_demo=False).exists():
+            blockers.append("historia clínica real")
 
         return blockers

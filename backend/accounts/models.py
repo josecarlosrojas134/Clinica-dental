@@ -42,6 +42,14 @@ class User(AbstractUser):
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.RECEPTION)
     phone = models.CharField(max_length=30, blank=True)
     avatar_url = models.URLField(blank=True)
+    clinic = models.ForeignKey(
+        "Clinic",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="users",
+        verbose_name="clínica",
+    )
 
     objects = UserManager()
 

@@ -1,0 +1,78 @@
+<div
+  class="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+  (click)="close()"
+>
+  <div
+    class="w-full max-w-md animate-fade-up overflow-hidden rounded-t-2xl bg-surface-lowest shadow-modal sm:rounded-2xl"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-start justify-between gap-3 border-b border-surface-high px-5 py-4">
+      <div class="min-w-0">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
+          Anulación
+        </p>
+        <h2 class="font-display text-[19px] font-bold text-ink">Anular consentimiento</h2>
+        <p class="mt-0.5 truncate text-[11px] text-muted">{{ consent().title }}</p>
+      </div>
+      <button
+        type="button"
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-ink"
+        aria-label="Cerrar"
+        (click)="close()"
+      >
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+
+    <div class="space-y-3 px-5 py-4">
+      <div class="flex items-start gap-2.5 rounded-xl border border-coral/25 bg-coral-soft px-3.5 py-3 text-coral-dark">
+        <span class="material-symbols-outlined mt-0.5 text-[19px]">warning</span>
+        <p class="text-[11px] leading-5">
+          El consentimiento no se elimina: queda marcado como <strong>anulado</strong> con el motivo
+          y el usuario que lo registró. Esta acción no se puede revertir.
+        </p>
+      </div>
+
+      <div>
+        <label class="label" for="cv-reason">Motivo de la anulación *</label>
+        <textarea
+          id="cv-reason"
+          name="reason"
+          rows="3"
+          class="field mt-1 h-auto min-h-[88px] py-2.5"
+          placeholder="Ej. error en los datos del paciente, documento reemplazado..."
+          [ngModel]="reason()"
+          (ngModelChange)="reason.set($event)"
+        ></textarea>
+        <p class="mt-1 text-[10px] text-muted">Mínimo 5 caracteres.</p>
+      </div>
+
+      @if (error()) {
+        <div class="flex items-start gap-2 rounded-xl border border-coral/30 bg-coral-soft p-3 text-[12px] font-medium text-coral-dark">
+          <span class="material-symbols-outlined text-[18px]">error</span>
+          <span>{{ error() }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="flex flex-col-reverse gap-2 border-t border-surface-high px-5 py-4 sm:flex-row sm:justify-end">
+      <button type="button" class="btn-secondary" (click)="close()" [disabled]="saving()">
+        Cancelar
+      </button>
+      <button
+        type="button"
+        class="btn-primary bg-coral hover:bg-coral-dark active:bg-coral-dark"
+        [disabled]="saving()"
+        (click)="submit()"
+      >
+        @if (saving()) {
+          <span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+          Anulando...
+        } @else {
+          <span class="material-symbols-outlined text-[18px]">block</span>
+          Anular consentimiento
+        }
+      </button>
+    </div>
+  </div>
+</div>

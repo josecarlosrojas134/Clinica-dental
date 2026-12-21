@@ -1,0 +1,331 @@
+<div
+  class="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+  (click)="close()"
+>
+  <div
+    class="flex max-h-[92vh] w-full max-w-3xl animate-fade-up flex-col overflow-hidden rounded-t-2xl bg-surface-lowest shadow-modal sm:rounded-2xl"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-start justify-between gap-3 border-b border-surface-high px-5 py-4">
+      <div class="min-w-0">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
+          Consentimiento informado
+        </p>
+        <h2 class="mt-0.5 font-display text-[19px] font-bold leading-tight text-ink">
+          {{ consent().title }}
+        </h2>
+        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <span class="pill" [class]="statusClass(consent().status)">
+            {{ consent().status_display }}
+          </span>
+          @if (consent().review_status === 'DRAFT') {
+            <span class="pill bg-amber-soft text-amber-dark">
+              <span class="material-symbols-outlined text-[13px]">warning</span>
+              BORRADOR
+            </span>
+          } @else {
+            <span class="pill bg-surface-container text-muted">
+              {{ consent().review_status_display }}
+            </span>
+          }
+          <span class="pill bg-surface-low text-muted">v{{ consent().version }}</span>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-ink"
+        aria-label="Cerrar"
+        (click)="close()"
+      >
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+      @if (consent().review_status === 'DRAFT') {
+        <div class="mb-3 flex items-start gap-2.5 rounded-xl border border-amber/30 bg-amber-soft px-3.5 py-3 text-amber-dark">
+          <span class="material-symbols-outlined mt-0.5 text-[19px]">gavel</span>
+          <div>
+            <p class="text-[11px] font-semibold">Plantilla en borrador</p>
+            <p class="mt-0.5 text-[10px] leading-4">
+              El texto base está pendiente de revisión por la dirección clínica y asesoría legal.
+              No debe presentarse como un documento legal definitivo. La copia conserva esta marca.
+            </p>
+          </div>
+        </div>
+      }
+
+      @if (consent().status === 'VOID') {
+        <div class="mb-3 flex items-start gap-2.5 rounded-xl border border-coral/25 bg-coral-soft px-3.5 py-3 text-coral-dark">
+          <span class="material-symbols-outlined mt-0.5 text-[19px]">block</span>
+          <div>
+            <p class="text-[11px] font-semibold">
+              Consentimiento anulado
+              @if (consent().voided_at) {
+                · {{ consent().voided_at | dateTime }}
+              }
+            </p>
+            <p class="mt-0.5 text-[10px] leading-4">
+              {{ consent().void_reason || 'Sin motivo registrado.' }}
+              @if (consent().voided_by_name) {
+                <span class="text-coral-dark/80">Registrado por {{ consent().voided_by_name }}.</span>
+              }
+            </p>
+          </div>
+        </div>
+      }
+
+      <section class="rounded-xl border border-outline-soft/50 bg-surface-low p-4">
+        <h3 class="label">Texto del consentimiento</h3>
+        <div class="mt-2 max-h-72 overflow-y-auto whitespace-pre-line rounded-lg border border-outline-soft/40 bg-white px-4 py-3 text-[11px] leading-5 text-ink">
+          {{ consent().body_snapshot }}
+        </div>
+        <p class="mt-2 text-[10px] text-muted">
+          Copia inmutable generada al crear el consentimiento. No cambia aunque la plantilla se
+          edite después.
+        </p>
+      </section>
+
+      <section class="mt-4">
+        <h3 class="label">Datos del consentimiento</h3>
+        <div class="mt-2 grid gap-2.5 sm:grid-cols-2">
+          <div class="rounded-lg border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+            <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Paciente</p>
+            <p class="mt-0.5 text-[12px] font-semibold text-ink">{{ consent().patient_name }}</p>
+            <p class="text-[10px] text-muted">{{ consent().patient_document }}</p>
+          </div>
+          <div class="rounded-lg border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+            <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Procedimiento</p>
+            <p class="mt-0.5 text-[12px] font-semibold text-ink">
+              {{ consent().procedure_type || 'No especificado' }}
+            </p>
+            <p class="text-[10px] text-muted">{{ consent().template_name }}</p>
+          </div>
+          <div class="rounded-lg border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+            <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Creado</p>
+            <p class="mt-0.5 text-[11px] text-ink">{{ consent().created_at | dateTime }}</p>
+            <p class="text-[10px] text-muted">por {{ consent().created_by_name || 'Sistema' }}</p>
+          </div>
+          <div class="rounded-lg border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+            <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Firma</p>
+            <p class="mt-0.5 text-[11px] text-ink">
+              {{ consent().signed_by_name || 'Pendiente de firma' }}
+            </p>
+            <p class="text-[10px] text-muted">
+              {{ consent().signature_method_display }}
+              @if (consent().signed_at) {
+                · {{ consent().signed_at | dateTime }}
+              }
+            </p>
+          </div>
+          @if (consent().signer_document_number) {
+            <div class="rounded-lg border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">
+                Documento de quien firma
+              </p>
+              <p class="mt-0.5 text-[11px] text-ink">{{ consent().signer_document_number }}</p>
+              <p class="text-[10px] text-muted">{{ consent().signer_relationship_display }}</p>
+            </div>
+          }
+          @if (consent().witness_name) {
+            <div class="rounded-lg border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">Testigo</p>
+              <p class="mt-0.5 text-[11px] text-ink">{{ consent().witness_name }}</p>
+              <p class="text-[10px] text-muted">
+                {{ consent().witness_document_number || 'Documento no registrado' }}
+              </p>
+            </div>
+          }
+          @if (consent().signed_recorded_by_name) {
+            <div class="rounded-lg border border-outline-soft/40 bg-surface-lowest px-3 py-2.5">
+              <p class="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">
+                Registro de la firma
+              </p>
+              <p class="mt-0.5 text-[11px] text-ink">{{ consent().signed_recorded_by_name }}</p>
+              <p class="text-[10px] text-muted">Usuario que registró la evidencia</p>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="mt-4">
+        <h3 class="label">Evidencia de firma</h3>
+        <div class="mt-2 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-outline-soft/40 bg-surface-low p-3">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted">
+                Firma en pantalla
+              </p>
+              @if (consent().has_signature_image) {
+                <button
+                  type="button"
+                  class="text-[10px] font-semibold text-primary hover:underline"
+                  (click)="loadSignature()"
+                >
+                  Recargar
+                </button>
+              }
+            </div>
+
+            @if (!consent().has_signature_image) {
+              <div class="mt-2 flex h-28 flex-col items-center justify-center rounded-lg border border-dashed border-outline-soft/60 bg-surface-lowest text-center">
+                <span class="material-symbols-outlined text-[24px] text-outline-soft">draw</span>
+                <p class="mt-1 text-[10px] text-muted">Sin firma en pantalla</p>
+              </div>
+            } @else if (signatureLoading()) {
+              <div class="mt-2 h-28 animate-pulse rounded-lg bg-surface-high"></div>
+            } @else if (signatureError()) {
+              <div class="mt-2 rounded-lg border border-coral/20 bg-coral-soft px-3 py-3 text-center">
+                <p class="text-[10px] font-medium text-coral-dark">{{ signatureError() }}</p>
+                <button type="button" class="btn-secondary mt-2 px-2.5 py-1 text-[10px]" (click)="loadSignature()">
+                  Reintentar
+                </button>
+              </div>
+            } @else if (signatureUrl()) {
+              <div class="mt-2 flex h-28 items-center justify-center overflow-hidden rounded-lg border border-outline-soft/40 bg-white p-2">
+                <img
+                  [src]="signatureUrl()"
+                  alt="Firma del paciente"
+                  class="max-h-full max-w-full object-contain"
+                />
+              </div>
+            }
+          </div>
+
+          <div class="rounded-xl border border-outline-soft/40 bg-surface-low p-3">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted">
+                Documento escaneado
+              </p>
+              @if (consent().has_scanned_document) {
+                <button
+                  type="button"
+                  class="text-[10px] font-semibold text-primary hover:underline"
+                  (click)="loadDocument()"
+                >
+                  Recargar
+                </button>
+              }
+            </div>
+
+            @if (!consent().has_scanned_document) {
+              <div class="mt-2 flex h-28 flex-col items-center justify-center rounded-lg border border-dashed border-outline-soft/60 bg-surface-lowest text-center">
+                <span class="material-symbols-outlined text-[24px] text-outline-soft">scanner</span>
+                <p class="mt-1 text-[10px] text-muted">Sin documento escaneado</p>
+              </div>
+            } @else if (documentLoading()) {
+              <div class="mt-2 h-28 animate-pulse rounded-lg bg-surface-high"></div>
+            } @else if (documentError()) {
+              <div class="mt-2 rounded-lg border border-coral/20 bg-coral-soft px-3 py-3 text-center">
+                <p class="text-[10px] font-medium text-coral-dark">{{ documentError() }}</p>
+                <button type="button" class="btn-secondary mt-2 px-2.5 py-1 text-[10px]" (click)="loadDocument()">
+                  Reintentar
+                </button>
+              </div>
+            } @else {
+              <div class="mt-2 space-y-2">
+                @if (!isPdf() && documentUrl()) {
+                  <div class="flex h-20 items-center justify-center overflow-hidden rounded-lg border border-outline-soft/40 bg-white p-1.5">
+                    <img
+                      [src]="documentUrl()"
+                      alt="Documento escaneado"
+                      class="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                } @else {
+                  <div class="flex h-20 items-center justify-center rounded-lg border border-outline-soft/40 bg-surface-lowest">
+                    <span class="material-symbols-outlined text-[32px] text-coral">picture_as_pdf</span>
+                  </div>
+                }
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="truncate text-[10px] font-semibold text-ink">
+                      {{ consent().scanned_document_name || 'Documento' }}
+                    </p>
+                    <p class="text-[9px] text-muted">{{ consent().scanned_document_size_display }}</p>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-secondary shrink-0 px-2.5 py-1 text-[10px]"
+                    [disabled]="!documentUrl()"
+                    (click)="downloadDocument()"
+                  >
+                    <span class="material-symbols-outlined text-[15px]">download</span>
+                    Descargar
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+
+      @if (consent().notes) {
+        <section class="mt-4 rounded-xl border border-outline-soft/40 bg-surface-low p-3.5">
+          <h3 class="label">Observaciones</h3>
+          <p class="mt-1 whitespace-pre-line text-[11px] leading-5 text-ink">{{ consent().notes }}</p>
+        </section>
+      }
+
+      @if (actionError()) {
+        <div class="mt-3 flex items-start gap-2 rounded-xl border border-coral/30 bg-coral-soft p-3 text-[12px] font-medium text-coral-dark">
+          <span class="material-symbols-outlined text-[18px]">error</span>
+          <span>{{ actionError() }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="flex flex-col-reverse gap-2 border-t border-surface-high px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="btn-secondary px-3 py-2 text-[11px]"
+          (click)="print()"
+        >
+          <span class="material-symbols-outlined text-[16px]">print</span>
+          Imprimir
+        </button>
+        @if (canDelete()) {
+          <button
+            type="button"
+            class="btn-ghost px-3 py-2 text-[11px] text-coral-dark hover:bg-coral-soft"
+            [disabled]="deleting()"
+            (click)="remove()"
+          >
+            <span class="material-symbols-outlined text-[16px]">delete</span>
+            {{ deleting() ? 'Eliminando...' : 'Eliminar' }}
+          </button>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" class="btn-secondary" (click)="close()" [disabled]="deleting()">
+          Cerrar
+        </button>
+        @if (canAttach()) {
+          <button type="button" class="btn-secondary" (click)="requestAttach()" [disabled]="deleting()">
+            <span class="material-symbols-outlined text-[17px]">upload_file</span>
+            Adjuntar escaneo
+          </button>
+        }
+        @if (canVoid()) {
+          <button
+            type="button"
+            class="btn-ghost text-coral-dark hover:bg-coral-soft"
+            (click)="requestVoid()"
+            [disabled]="deleting()"
+          >
+            <span class="material-symbols-outlined text-[17px]">block</span>
+            Anular
+          </button>
+        }
+        @if (canSign()) {
+          <button type="button" class="btn-primary" (click)="requestSign()" [disabled]="deleting()">
+            <span class="material-symbols-outlined text-[17px]">draw</span>
+            Firmar
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>

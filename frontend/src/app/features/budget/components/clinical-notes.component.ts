@@ -15,6 +15,7 @@ import { ToastService } from '../../../core/toast.service';
 export class ClinicalNotesComponent implements OnInit, OnDestroy {
   readonly patientId = input.required<number>();
   readonly budgetId = input<number | null>(null);
+  readonly canEdit = input(true);
 
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
@@ -82,7 +83,7 @@ export class ClinicalNotesComponent implements OnInit, OnDestroy {
   }
 
   async startRecording(): Promise<void> {
-    if (this.recording() || this.processing()) return;
+    if (!this.canEdit() || this.recording() || this.processing()) return;
     this.recordingError.set('');
     this.lastBlob.set(null);
 
@@ -167,14 +168,14 @@ export class ClinicalNotesComponent implements OnInit, OnDestroy {
   }
 
   toggleManual(): void {
-    if (this.savingManual()) return;
+    if (!this.canEdit() || this.savingManual()) return;
     this.showManual.update((value) => !value);
     if (!this.showManual()) this.manualText.set('');
   }
 
   saveManual(): void {
     const text = this.manualText().trim();
-    if (!text || this.savingManual()) return;
+    if (!this.canEdit() || !text || this.savingManual()) return;
 
     this.savingManual.set(true);
     this.api
@@ -199,6 +200,7 @@ export class ClinicalNotesComponent implements OnInit, OnDestroy {
   }
 
   startEdit(note: ClinicalNote): void {
+    if (!this.canEdit()) return;
     this.editingId.set(note.id);
     this.editText.set(note.text);
   }
@@ -210,7 +212,7 @@ export class ClinicalNotesComponent implements OnInit, OnDestroy {
 
   saveEdit(note: ClinicalNote): void {
     const text = this.editText().trim();
-    if (!text || this.savingEdit()) return;
+    if (!this.canEdit() || !text || this.savingEdit()) return;
 
     this.savingEdit.set(true);
     this.api.updateClinicalNote(note.id, { text }).subscribe({
@@ -229,7 +231,7 @@ export class ClinicalNotesComponent implements OnInit, OnDestroy {
   }
 
   deleteNote(note: ClinicalNote): void {
-    if (this.deletingId()) return;
+    if (!this.canEdit() || this.deletingId()) return;
     const confirmed = window.confirm(
       '¿Eliminar esta nota clínica y su audio? Esta acción no se puede deshacer.',
     );

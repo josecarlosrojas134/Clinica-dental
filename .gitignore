@@ -10,6 +10,7 @@ backend/.env
 # Django static / media
 backend/staticfiles/
 backend/media/
+backend/private_media/
 
 # Angular / Node
 frontend/node_modules/

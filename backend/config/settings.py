@@ -79,6 +79,8 @@ DATABASES = {
     }
 }
 
+TEST_RUNNER = "config.test_runner.DenticareTestRunner"
+
 AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -97,6 +99,12 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Documentos clínicos sensibles (firmas y consentimientos escaneados).
+# Se guardan fuera de MEDIA_ROOT y se descargan solo con autenticación.
+PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "private_media")))
+CONSENT_SIGNATURE_MAX_MB = int(os.getenv("CONSENT_SIGNATURE_MAX_MB", "2"))
+CONSENT_DOCUMENT_MAX_MB = int(os.getenv("CONSENT_DOCUMENT_MAX_MB", "10"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

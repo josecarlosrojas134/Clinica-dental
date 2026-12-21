@@ -7,22 +7,30 @@ import {
   AddBudgetItemPayload,
   Appointment,
   AppointmentPayload,
+  AttachConsentDocumentPayload,
   Budget,
   BudgetList,
   Clinic,
   ClinicalNote,
+  ConsentTemplate,
   CreateClinicalNotePayload,
+  CreatePatientConsentPayload,
   DictateClinicalNotePayload,
   ItemStatus,
+  MedicalHistory,
+  MedicalHistoryPayload,
   Paginated,
   Patient,
+  PatientConsent,
   PatientPayload,
   Professional,
   Radiograph,
   RadiographStats,
   RegisterPaymentPayload,
+  SignPatientConsentPayload,
   Treatment,
   UpdateClinicalNotePayload,
+  UpdatePatientConsentPayload,
   UploadRadiographPayload,
 } from './models';
 
@@ -80,6 +88,10 @@ export class ApiService {
       httpParams = httpParams.set('is_active', String(params.isActive));
     }
     return this.http.get<Paginated<Patient>>(`${API_URL}/patients/`, { params: httpParams });
+  }
+
+  getPatient(id: number): Observable<Patient> {
+    return this.http.get<Patient>(`${API_URL}/patients/${id}/`);
   }
 
   createPatient(payload: PatientPayload): Observable<Patient> {
@@ -202,5 +214,131 @@ export class ApiService {
 
   deleteClinicalNote(id: number): Observable<void> {
     return this.http.delete<void>(`${API_URL}/clinical-notes/${id}/`);
+  }
+
+  getMedicalHistories(
+    params: { patient?: number; search?: string } = {},
+  ): Observable<Paginated<MedicalHistory>> {
+    let httpParams = new HttpParams();
+    if (params.patient) httpParams = httpParams.set('patient', String(params.patient));
+    if (params.search) httpParams = httpParams.set('search', params.search);
+    return this.http.get<Paginated<MedicalHistory>>(`${API_URL}/medical-history/`, {
+      params: httpParams,
+    });
+  }
+
+  createMedicalHistory(payload: MedicalHistoryPayload): Observable<MedicalHistory> {
+    return this.http.post<MedicalHistory>(`${API_URL}/medical-history/`, payload);
+  }
+
+  updateMedicalHistory(
+    id: number,
+    payload: Partial<MedicalHistoryPayload>,
+  ): Observable<MedicalHistory> {
+    return this.http.patch<MedicalHistory>(`${API_URL}/medical-history/${id}/`, payload);
+  }
+
+  getConsentTemplates(
+    params: { isActive?: boolean } = {},
+  ): Observable<Paginated<ConsentTemplate>> {
+    let httpParams = new HttpParams();
+    if (params.isActive !== undefined) {
+      httpParams = httpParams.set('is_active', String(params.isActive));
+    }
+    return this.http.get<Paginated<ConsentTemplate>>(`${API_URL}/consent-templates/`, {
+      params: httpParams,
+    });
+  }
+
+  getPatientConsents(
+    params: { patient?: number; status?: string } = {},
+  ): Observable<Paginated<PatientConsent>> {
+    let httpParams = new HttpParams();
+    if (params.patient) httpParams = httpParams.set('patient', String(params.patient));
+    if (params.status) httpParams = httpParams.set('status', params.status);
+    return this.http.get<Paginated<PatientConsent>>(`${API_URL}/patient-consents/`, {
+      params: httpParams,
+    });
+  }
+
+  createPatientConsent(payload: CreatePatientConsentPayload): Observable<PatientConsent> {
+    return this.http.post<PatientConsent>(`${API_URL}/patient-consents/`, payload);
+  }
+
+  updatePatientConsent(
+    id: number,
+    payload: UpdatePatientConsentPayload,
+  ): Observable<PatientConsent> {
+    return this.http.patch<PatientConsent>(`${API_URL}/patient-consents/${id}/`, payload);
+  }
+
+  deletePatientConsent(id: number): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/patient-consents/${id}/`);
+  }
+
+  signPatientConsent(
+    id: number,
+    payload: SignPatientConsentPayload,
+  ): Observable<PatientConsent> {
+    const form = new FormData();
+    form.append('signed_by_name', payload.signed_by_name);
+    if (payload.signer_relationship) {
+      form.append('signer_relationship', payload.signer_relationship);
+    }
+    if (payload.signer_document_number !== undefined) {
+      form.append('signer_document_number', payload.signer_document_number);
+    }
+    if (payload.witness_name !== undefined) form.append('witness_name', payload.witness_name);
+    if (payload.witness_document_number !== undefined) {
+      form.append('witness_document_number', payload.witness_document_number);
+    }
+    if (payload.notes !== undefined) form.append('notes', payload.notes);
+    if (payload.signature_image) {
+      form.append('signature_image', payload.signature_image, payload.signature_image.name);
+    }
+    if (payload.scanned_document) {
+      form.append('scanned_document', payload.scanned_document, payload.scanned_document.name);
+    }
+    return this.http.post<PatientConsent>(`${API_URL}/patient-consents/${id}/sign/`, form);
+  }
+
+  attachConsentDocument(
+    id: number,
+    payload: AttachConsentDocumentPayload,
+  ): Observable<PatientConsent> {
+    const form = new FormData();
+    form.append('scanned_document', payload.scanned_document, payload.scanned_document.name);
+    form.append('signed_by_name', payload.signed_by_name);
+    if (payload.signer_relationship) {
+      form.append('signer_relationship', payload.signer_relationship);
+    }
+    if (payload.signer_document_number !== undefined) {
+      form.append('signer_document_number', payload.signer_document_number);
+    }
+    if (payload.witness_name !== undefined) form.append('witness_name', payload.witness_name);
+    if (payload.witness_document_number !== undefined) {
+      form.append('witness_document_number', payload.witness_document_number);
+    }
+    if (payload.notes !== undefined) form.append('notes', payload.notes);
+    return this.http.post<PatientConsent>(
+      `${API_URL}/patient-consents/${id}/attach-document/`,
+      form,
+    );
+  }
+
+  voidPatientConsent(id: number, reason: string): Observable<PatientConsent> {
+    return this.http.post<PatientConsent>(`${API_URL}/patient-consents/${id}/void/`, { reason });
+  }
+
+  getPatientConsentSignature(id: number): Observable<Blob> {
+    return this.http.get(`${API_URL}/patient-consents/${id}/signature/`, {
+      responseType: 'blob',
+    });
+  }
+
+  getPatientConsentDocument(id: number): Observable<Blob> {
+    return this.http.get(`${API_URL}/patient-consents/${id}/document/`, {
+      responseType: 'blob',
+    });
   }
 }

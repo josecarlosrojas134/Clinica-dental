@@ -127,3 +127,20 @@ class PatientApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual(response.data["phone"], "59171111111")
         self.assertEqual(response.data["clinic"], self.clinic.id)
+
+    def test_patient_list_and_detail_are_scoped_by_clinic(self):
+        own = self.create_patient()
+        other_clinic = Clinic.objects.create(name="Sede Norte", branch="Sede Norte")
+        other = Patient.objects.create(
+            clinic=other_clinic,
+            first_name="Mateo",
+            last_name="Quiroga",
+            document_number="7712345-LP",
+        )
+
+        listing = self.client.get(reverse("patient-list"))
+        self.assertEqual(listing.status_code, status.HTTP_200_OK)
+        self.assertEqual([row["id"] for row in listing.data["results"]], [own.data["id"]])
+
+        detail = self.client.get(reverse("patient-detail", args=[other.id]))
+        self.assertEqual(detail.status_code, status.HTTP_404_NOT_FOUND)

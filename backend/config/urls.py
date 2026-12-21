@@ -10,7 +10,12 @@ from rest_framework.routers import DefaultRouter
 from accounts.views import ClinicViewSet, ProfessionalViewSet
 from billing.views import BudgetViewSet
 from catalog.views import TreatmentViewSet
-from clinical.views import ClinicalNoteViewSet
+from clinical.views import (
+    ClinicalNoteViewSet,
+    ConsentTemplateViewSet,
+    MedicalHistoryViewSet,
+    PatientConsentViewSet,
+)
 from imaging.views import RadiographViewSet
 from patients.views import PatientViewSet
 from scheduling.views import AppointmentViewSet
@@ -23,6 +28,9 @@ router.register("treatments", TreatmentViewSet, basename="treatment")
 router.register("budgets", BudgetViewSet, basename="budget")
 router.register("radiographs", RadiographViewSet, basename="radiograph")
 router.register("clinical-notes", ClinicalNoteViewSet, basename="clinical-note")
+router.register("medical-history", MedicalHistoryViewSet, basename="medical-history")
+router.register("consent-templates", ConsentTemplateViewSet, basename="consent-template")
+router.register("patient-consents", PatientConsentViewSet, basename="patient-consent")
 router.register("appointments", AppointmentViewSet, basename="appointment")
 
 

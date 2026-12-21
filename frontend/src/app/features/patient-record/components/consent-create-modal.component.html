@@ -1,0 +1,221 @@
+<div
+  class="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+  (click)="close()"
+>
+  <div
+    class="flex max-h-[92vh] w-full max-w-3xl animate-fade-up flex-col overflow-hidden rounded-t-2xl bg-surface-lowest shadow-modal sm:rounded-2xl"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-start justify-between gap-3 border-b border-surface-high px-5 py-4">
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
+          Consentimiento informado
+        </p>
+        <h2 class="font-display text-[20px] font-bold text-ink">Nuevo consentimiento</h2>
+        <p class="mt-0.5 text-[11px] text-muted">
+          {{ patient().full_name }} · {{ patient().document_type_display }} {{ patient().document_number }}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="flex h-9 w-9 items-center justify-center rounded-lg text-muted transition hover:bg-surface-container hover:text-ink"
+        aria-label="Cerrar"
+        (click)="close()"
+      >
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+      <div class="flex items-start gap-2.5 rounded-xl border border-amber/30 bg-amber-soft px-3.5 py-3 text-amber-dark">
+        <span class="material-symbols-outlined mt-0.5 text-[19px]">gavel</span>
+        <p class="text-[11px] leading-5">
+          Las plantillas base están marcadas como <strong>BORRADOR</strong> hasta su revisión por la
+          dirección clínica y asesoría legal. El texto se guarda como copia inmutable al crear el
+          consentimiento.
+        </p>
+      </div>
+
+      @if (loading()) {
+        <div class="mt-4 animate-pulse space-y-2.5">
+          <div class="h-16 rounded-xl bg-surface-low"></div>
+          <div class="h-16 rounded-xl bg-surface-low"></div>
+          <div class="h-16 rounded-xl bg-surface-low"></div>
+        </div>
+      } @else if (loadError()) {
+        <div class="mt-4 rounded-xl border border-coral/20 bg-coral-soft px-4 py-4 text-center">
+          <p class="text-[11px] font-medium text-coral-dark">{{ loadError() }}</p>
+          <button type="button" class="btn-secondary mt-3" (click)="loadTemplates()">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            Reintentar
+          </button>
+        </div>
+      } @else if (!templates().length) {
+        <div class="mt-4 rounded-xl border border-dashed border-outline-soft/60 bg-surface-low px-4 py-8 text-center">
+          <span class="material-symbols-outlined text-[28px] text-outline">description</span>
+          <p class="mt-2 text-[12px] font-semibold text-ink">No hay plantillas activas</p>
+          <p class="mt-1 text-[11px] text-muted">
+            Administración debe activar una plantilla de consentimiento para esta clínica.
+          </p>
+        </div>
+      } @else {
+        <div class="mt-4 space-y-4">
+          <section>
+            <h3 class="label">1. Plantilla</h3>
+            <div class="mt-1.5 space-y-2">
+              @for (template of templates(); track template.id) {
+                <button
+                  type="button"
+                  class="flex w-full items-start gap-3 rounded-xl border border-outline-soft/60 bg-surface-lowest px-3.5 py-3 text-left transition hover:border-primary/50 hover:bg-primary-soft/30"
+                  [class.border-primary]="selectedTemplateId() === template.id"
+                  [class.ring-2]="selectedTemplateId() === template.id"
+                  [class.ring-primary]="selectedTemplateId() === template.id"
+                  [class.bg-primary-soft]="selectedTemplateId() === template.id"
+                  [attr.aria-pressed]="selectedTemplateId() === template.id"
+                  (click)="selectTemplate(template)"
+                >
+                  <span
+                    class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
+                    [class.border-primary]="selectedTemplateId() === template.id"
+                    [class.bg-primary]="selectedTemplateId() === template.id"
+                    [class.border-outline-soft]="selectedTemplateId() !== template.id"
+                  >
+                    @if (selectedTemplateId() === template.id) {
+                      <span class="material-symbols-outlined text-[13px] text-white">check</span>
+                    }
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[12px] font-semibold text-ink">{{ template.name }}</span>
+                      @if (template.review_status === 'DRAFT') {
+                        <span class="pill bg-amber-soft text-amber-dark">BORRADOR</span>
+                      } @else {
+                        <span class="pill bg-mint-soft text-mint-dark">{{ template.review_status_display }}</span>
+                      }
+                      @if (template.requires_witness) {
+                        <span class="pill bg-surface-container text-muted">Requiere testigo</span>
+                      }
+                    </span>
+                    <span class="mt-1 block text-[11px] text-muted">
+                      {{ template.procedure_type }} · versión {{ template.version }}
+                    </span>
+                  </span>
+                </button>
+              }
+            </div>
+          </section>
+
+          @if (selectedTemplate(); as template) {
+            <section class="rounded-xl border border-outline-soft/50 bg-surface-low p-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="label">Vista previa</h3>
+                @if (template.review_status === 'DRAFT') {
+                  <span class="pill bg-amber-soft text-amber-dark">
+                    <span class="material-symbols-outlined text-[13px]">warning</span>
+                    Pendiente de revisión legal
+                  </span>
+                }
+              </div>
+              <div class="mt-2 max-h-56 overflow-y-auto whitespace-pre-line rounded-lg border border-outline-soft/40 bg-white px-3.5 py-3 text-[11px] leading-5 text-ink">
+                {{ preview() }}
+              </div>
+            </section>
+
+            <section class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label class="label" for="cc-relationship">Firma en calidad de</label>
+                <select
+                  id="cc-relationship"
+                  name="signer_relationship"
+                  class="field mt-1"
+                  [ngModel]="signerRelationship()"
+                  (ngModelChange)="signerRelationship.set($event)"
+                >
+                  @for (option of signerOptions; track option.value) {
+                    <option [ngValue]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="label" for="cc-document">Documento de quien firma</label>
+                <input
+                  id="cc-document"
+                  name="signer_document_number"
+                  class="field mt-1"
+                  placeholder="C.I. 8541236-CB"
+                  [ngModel]="signerDocument()"
+                  (ngModelChange)="signerDocument.set($event)"
+                />
+              </div>
+
+              @if (template.requires_witness) {
+                <div>
+                  <label class="label" for="cc-witness">Nombre del testigo *</label>
+                  <input
+                    id="cc-witness"
+                    name="witness_name"
+                    class="field mt-1"
+                    placeholder="Nombre completo del testigo"
+                    [ngModel]="witnessName()"
+                    (ngModelChange)="witnessName.set($event)"
+                  />
+                </div>
+                <div>
+                  <label class="label" for="cc-witness-doc">Documento del testigo</label>
+                  <input
+                    id="cc-witness-doc"
+                    name="witness_document_number"
+                    class="field mt-1"
+                    placeholder="C.I. del testigo"
+                    [ngModel]="witnessDocument()"
+                    (ngModelChange)="witnessDocument.set($event)"
+                  />
+                </div>
+              }
+
+              <div class="sm:col-span-2">
+                <label class="label" for="cc-notes">Observaciones</label>
+                <textarea
+                  id="cc-notes"
+                  name="notes"
+                  rows="2"
+                  class="field mt-1 h-auto min-h-[68px] py-2.5"
+                  placeholder="Notas internas sobre la atención o el consentimiento..."
+                  [ngModel]="notes()"
+                  (ngModelChange)="notes.set($event)"
+                ></textarea>
+              </div>
+            </section>
+          }
+
+          @if (formError()) {
+            <div class="flex items-start gap-2 rounded-xl border border-coral/30 bg-coral-soft p-3 text-[12px] font-medium text-coral-dark">
+              <span class="material-symbols-outlined text-[18px]">error</span>
+              <span>{{ formError() }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="flex flex-col-reverse gap-2 border-t border-surface-high px-5 py-4 sm:flex-row sm:justify-end">
+      <button type="button" class="btn-secondary" (click)="close()" [disabled]="saving()">
+        Cancelar
+      </button>
+      <button
+        type="button"
+        class="btn-primary"
+        [disabled]="saving() || loading() || !selectedTemplate()"
+        (click)="submit()"
+      >
+        @if (saving()) {
+          <span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+          Creando...
+        } @else {
+          <span class="material-symbols-outlined text-[18px]">note_add</span>
+          Crear consentimiento
+        }
+      </button>
+    </div>
+  </div>
+</div>

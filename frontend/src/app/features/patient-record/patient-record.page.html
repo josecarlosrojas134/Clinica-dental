@@ -1,0 +1,182 @@
+<div class="mx-auto w-full max-w-[1400px] space-y-5 px-4 py-6 sm:px-6">
+  <!-- Encabezado -->
+  <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">Gestión clínica</span>
+        <span class="text-[10px] text-outline">/</span>
+        <a routerLink="/pacientes" class="text-[10px] font-semibold text-primary hover:underline">Pacientes</a>
+        <span class="text-[10px] text-outline">/</span>
+        <span class="text-[10px] font-semibold text-primary">Ficha clínica</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="font-display text-[24px] font-bold tracking-[-0.02em] text-ink sm:text-[28px]">
+          {{ patient()?.full_name ?? 'Ficha clínica' }}
+        </h1>
+        @if (patient(); as p) {
+          <span class="rounded-lg bg-surface-low px-2.5 py-1 text-[11px] font-medium text-muted">
+            {{ p.document_type_display }} {{ p.document_number }}
+          </span>
+          @if (p.is_active) {
+            <span class="pill bg-mint-soft text-mint-dark">Activo</span>
+          } @else {
+            <span class="pill bg-surface-high text-muted">Inactivo</span>
+          }
+        }
+      </div>
+      <p class="text-[12px] text-muted">
+        Historia clínica, consentimientos informados y evolución del paciente.
+      </p>
+    </div>
+
+    <div class="no-print flex flex-wrap items-center gap-2.5">
+      <a routerLink="/pacientes" class="btn-secondary">
+        <span class="material-symbols-outlined text-[18px] text-primary">arrow_back</span>
+        Volver a pacientes
+      </a>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="card animate-pulse space-y-4 p-5 sm:p-6">
+      <div class="flex items-center gap-4">
+        <div class="h-16 w-16 rounded-2xl bg-surface-high"></div>
+        <div class="space-y-2">
+          <div class="h-4 w-48 rounded bg-surface-high"></div>
+          <div class="h-3 w-64 rounded bg-surface-low"></div>
+        </div>
+      </div>
+      <div class="h-10 w-full rounded-xl bg-surface-low"></div>
+    </div>
+  } @else if (loadError()) {
+    <div class="card flex flex-col items-center gap-3 p-10 text-center">
+      <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-coral-soft text-coral-dark">
+        <span class="material-symbols-outlined text-[28px]">error</span>
+      </div>
+      <h2 class="font-display text-[18px] font-bold text-ink">No se pudo cargar la ficha clínica</h2>
+      <p class="max-w-md text-[12px] leading-6 text-muted">{{ loadError() }}</p>
+      <div class="flex flex-wrap justify-center gap-2">
+        <a routerLink="/pacientes" class="btn-secondary">Volver a pacientes</a>
+        <button type="button" class="btn-primary" (click)="loadPatient()">
+          <span class="material-symbols-outlined text-[18px]">refresh</span>
+          Reintentar
+        </button>
+      </div>
+    </div>
+  } @else if (patient(); as p) {
+    <!-- Resumen del paciente -->
+    <section class="card relative overflow-hidden p-5 sm:p-6 print-full">
+      <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/5 blur-3xl"></div>
+
+      <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary-container font-display text-[20px] font-bold text-white shadow-sm ring-2 ring-surface-container">
+          {{ p.initials }}
+        </div>
+
+        <div class="min-w-0 flex-1 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="font-display text-[20px] font-semibold tracking-[-0.01em] text-ink sm:text-[22px]">
+              {{ p.full_name }}
+            </h2>
+            @if (p.age !== null) {
+              <span class="pill bg-primary-soft text-primary">{{ p.age }} años</span>
+            }
+            @if (p.insurance_provider) {
+              <span class="pill bg-mint-soft text-mint-dark">
+                <span class="material-symbols-outlined text-[13px]">shield</span>
+                {{ p.insurance_provider }}
+                @if (p.insurance_discount_percent) {
+                  · {{ p.insurance_discount_percent }}%
+                }
+              </span>
+            } @else {
+              <span class="pill bg-surface-low text-muted">Particular</span>
+            }
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted">
+            <span class="flex items-center gap-1">
+              <span class="material-symbols-outlined text-[15px] text-primary">badge</span>
+              {{ p.document_type_display }} {{ p.document_number }}
+            </span>
+            <span class="flex items-center gap-1">
+              <span class="material-symbols-outlined text-[15px] text-primary">call</span>
+              {{ p.phone || 'Sin teléfono' }}
+            </span>
+            @if (p.email) {
+              <span class="flex items-center gap-1">
+                <span class="material-symbols-outlined text-[15px] text-primary">mail</span>
+                {{ p.email }}
+              </span>
+            }
+            <span class="flex items-center gap-1">
+              <span class="material-symbols-outlined text-[15px] text-primary">location_on</span>
+              {{ p.city || 'Cochabamba' }}
+            </span>
+          </div>
+
+          @if (p.allergies) {
+            <div class="inline-flex items-center gap-1.5 rounded-lg border border-coral/20 bg-coral-soft px-2.5 py-1 text-[10px] font-semibold text-coral-dark">
+              <span class="material-symbols-outlined text-[14px]">warning</span>
+              Alergia: {{ p.allergies }}
+            </div>
+          }
+
+          @if (p.medical_notes) {
+            <p class="text-[11px] leading-5 text-muted">
+              <span class="font-semibold text-ink">Nota médica:</span> {{ p.medical_notes }}
+            </p>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Aviso de permisos para recepción -->
+    @if (!canEdit()) {
+      <div class="flex items-start gap-3 rounded-2xl border border-amber/30 bg-amber-soft px-4 py-3 text-amber-dark">
+        <span class="material-symbols-outlined mt-0.5 text-[20px]">visibility</span>
+        <div>
+          <p class="text-[12px] font-semibold">Modo consulta · recepción</p>
+          <p class="text-[11px] leading-5">
+            Puedes consultar la historia clínica, las notas y los consentimientos, y adjuntar
+            escaneos firmados a consentimientos pendientes. La edición clínica, la firma y la
+            anulación corresponden al odontólogo o administración.
+          </p>
+        </div>
+      </div>
+    }
+
+    <!-- Pestañas -->
+    <div
+      class="no-print flex flex-wrap items-center gap-1.5 rounded-2xl border border-outline-soft/40 bg-surface-low p-1.5 shadow-card"
+      role="tablist"
+      aria-label="Secciones de la ficha clínica"
+    >
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          role="tab"
+          class="tab flex-1 justify-center sm:flex-none"
+          [class.tab-active]="activeTab() === tab.id"
+          [attr.aria-selected]="activeTab() === tab.id"
+          (click)="setTab(tab.id)"
+        >
+          <span class="material-symbols-outlined text-[17px]">{{ tab.icon }}</span>
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    @switch (activeTab()) {
+      @case ('history') {
+        <app-medical-history [patientId]="p.id" [canEdit]="canEdit()" />
+      }
+      @case ('consents') {
+        <app-patient-consents [patient]="p" [canEdit]="canEdit()" [isAdmin]="isAdmin()" />
+      }
+      @case ('notes') {
+        <app-clinical-notes [patientId]="p.id" [canEdit]="canEdit()" />
+      }
+    }
+  }
+</div>

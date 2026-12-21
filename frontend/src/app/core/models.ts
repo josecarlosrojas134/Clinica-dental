@@ -16,6 +16,7 @@ export interface User {
   role_display: string;
   phone: string;
   avatar_url: string;
+  clinic?: number | null;
   professional: {
     id: number;
     specialty: string;
@@ -409,5 +410,183 @@ export interface AppointmentPayload {
   start_at: string;
   duration_minutes: number;
   status?: AppointmentStatus;
+  notes?: string;
+}
+
+export type BloodType =
+  | 'A+'
+  | 'A-'
+  | 'B+'
+  | 'B-'
+  | 'AB+'
+  | 'AB-'
+  | 'O+'
+  | 'O-'
+  | 'UNKNOWN';
+
+export interface MedicalHistory {
+  id: number;
+  patient: number;
+  patient_name: string;
+  patient_document: string;
+  blood_type: BloodType | '';
+  blood_type_display: string;
+  emergency_contact_name: string;
+  emergency_contact_phone: string;
+  chief_complaint: string;
+  current_illness: string;
+  personal_pathological_history: string;
+  family_history: string;
+  surgical_history: string;
+  medications: string;
+  allergies: string;
+  habits: string;
+  blood_pressure: string;
+  heart_rate: number | null;
+  respiratory_rate: number | null;
+  temperature: number | string | null;
+  oxygen_saturation: number | null;
+  weight_kg: number | string | null;
+  height_cm: number | string | null;
+  observations: string;
+  created_by: number | null;
+  created_by_name: string;
+  updated_by: number | null;
+  updated_by_name: string;
+  is_demo: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MedicalHistoryPayload {
+  patient?: number;
+  blood_type: BloodType | '';
+  emergency_contact_name: string;
+  emergency_contact_phone: string;
+  chief_complaint: string;
+  current_illness: string;
+  personal_pathological_history: string;
+  family_history: string;
+  surgical_history: string;
+  medications: string;
+  allergies: string;
+  habits: string;
+  blood_pressure: string;
+  heart_rate: number | null;
+  respiratory_rate: number | null;
+  temperature: number | null;
+  oxygen_saturation: number | null;
+  weight_kg: number | null;
+  height_cm: number | null;
+  observations: string;
+}
+
+export type ConsentReviewStatus = 'DRAFT' | 'REVIEWED' | 'APPROVED';
+export type PatientConsentStatus = 'PENDING' | 'SIGNED' | 'VOID';
+export type SignatureMethod = 'NONE' | 'PAD' | 'SCAN';
+export type SignerRelationship = 'SELF' | 'TUTOR' | 'GUARDIAN';
+
+export interface ConsentTemplate {
+  id: number;
+  code: string;
+  name: string;
+  procedure_type: string;
+  title: string;
+  body: string;
+  version: string;
+  review_status: ConsentReviewStatus;
+  review_status_display: string;
+  requires_witness: boolean;
+  is_active: boolean;
+  notes: string;
+  created_by: number | null;
+  created_by_name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PatientConsent {
+  id: number;
+  patient: number;
+  patient_name: string;
+  patient_document: string;
+  template: number | null;
+  template_code: string;
+  template_name: string;
+  title: string;
+  procedure_type: string;
+  body_snapshot: string;
+  version: string;
+  review_status: ConsentReviewStatus;
+  review_status_display: string;
+  requires_witness: boolean;
+  status: PatientConsentStatus;
+  status_display: string;
+  signature_method: SignatureMethod;
+  signature_method_display: string;
+  signer_relationship: SignerRelationship;
+  signer_relationship_display: string;
+  signed_by_name: string;
+  signer_document_number: string;
+  signed_at: string | null;
+  signature_image_url: string | null;
+  has_signature_image: boolean;
+  scanned_document_url: string | null;
+  has_scanned_document: boolean;
+  scanned_document_name: string;
+  scanned_document_size: number;
+  scanned_document_size_display: string;
+  witness_name: string;
+  witness_document_number: string;
+  notes: string;
+  created_by: number | null;
+  created_by_name: string;
+  signed_recorded_by: number | null;
+  signed_recorded_by_name: string;
+  voided_at: string | null;
+  voided_by: number | null;
+  voided_by_name: string;
+  void_reason: string;
+  is_demo: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreatePatientConsentPayload {
+  patient: number;
+  template: number;
+  signer_relationship?: SignerRelationship;
+  signer_document_number?: string;
+  witness_name?: string;
+  witness_document_number?: string;
+  notes?: string;
+}
+
+export interface UpdatePatientConsentPayload {
+  signer_relationship?: SignerRelationship;
+  signer_document_number?: string;
+  witness_name?: string;
+  witness_document_number?: string;
+  notes?: string;
+}
+
+export interface SignPatientConsentPayload {
+  signed_by_name: string;
+  signer_relationship?: SignerRelationship;
+  signer_document_number?: string;
+  witness_name?: string;
+  witness_document_number?: string;
+  notes?: string;
+  signature_image?: File | null;
+  scanned_document?: File | null;
+}
+
+export interface AttachConsentDocumentPayload {
+  signed_by_name: string;
+  scanned_document: File;
+  signer_relationship?: SignerRelationship;
+  signer_document_number?: string;
+  witness_name?: string;
+  witness_document_number?: string;
   notes?: string;
 }

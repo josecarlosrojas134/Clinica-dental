@@ -1,0 +1,210 @@
+<section class="card overflow-hidden">
+  <div class="flex flex-col gap-3 border-b border-outline-soft/30 bg-surface-low px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-center gap-3">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+        <span class="material-symbols-outlined text-[21px]">description</span>
+      </div>
+      <div>
+        <h2 class="font-display text-[14px] font-semibold text-ink">Consentimientos informados</h2>
+        <p class="text-[10px] leading-4 text-muted">
+          Documentos firmados en pantalla o escaneados, con su copia inmutable.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      @if (!loading()) {
+        <span class="pill bg-surface-container text-muted">{{ consents().length }} documento(s)</span>
+        @if (pendingCount()) {
+          <span class="pill bg-amber-soft text-amber-dark">{{ pendingCount() }} pendiente(s)</span>
+        }
+        @if (signedCount()) {
+          <span class="pill bg-mint-soft text-mint-dark">{{ signedCount() }} firmado(s)</span>
+        }
+      }
+      @if (canEdit()) {
+        <button type="button" class="btn-primary" (click)="openCreate()">
+          <span class="material-symbols-outlined text-[18px]">add</span>
+          Nuevo consentimiento
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="p-5">
+    @if (loading()) {
+      <div class="animate-pulse space-y-2.5">
+        <div class="h-20 rounded-xl bg-surface-low"></div>
+        <div class="h-20 rounded-xl bg-surface-low"></div>
+      </div>
+    } @else if (loadError()) {
+      <div class="rounded-xl border border-coral/20 bg-coral-soft px-4 py-5 text-center">
+        <p class="text-[11px] font-medium text-coral-dark">{{ loadError() }}</p>
+        <button type="button" class="btn-secondary mt-3" (click)="loadConsents()">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          Reintentar
+        </button>
+      </div>
+    } @else {
+      @if (hasDraft()) {
+        <div class="mb-3 flex items-start gap-2.5 rounded-xl border border-amber/30 bg-amber-soft px-3.5 py-2.5 text-amber-dark">
+          <span class="material-symbols-outlined mt-0.5 text-[18px]">gavel</span>
+          <p class="text-[10px] leading-4">
+            Los documentos marcados <strong>BORRADOR</strong> usan plantillas pendientes de revisión
+            por la clínica y asesoría legal. No son documentos legales definitivos.
+          </p>
+        </div>
+      }
+
+      @if (!consents().length) {
+        <div class="rounded-xl border border-dashed border-outline-soft/60 bg-surface-low px-5 py-10 text-center">
+          <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+            <span class="material-symbols-outlined text-[26px]">description</span>
+          </div>
+          <h3 class="mt-3 font-display text-[13px] font-semibold text-ink">
+            Aún no hay consentimientos
+          </h3>
+          <p class="mx-auto mt-1 max-w-md text-[11px] leading-5 text-muted">
+            @if (canEdit()) {
+              Crea el consentimiento informado antes del procedimiento y regístralo con firma en
+              pantalla o con el documento escaneado.
+            } @else {
+              Cuando el odontólogo cree un consentimiento, podrás consultarlo y adjuntar el
+              documento firmado en papel.
+            }
+          </p>
+          @if (canEdit()) {
+            <button type="button" class="btn-primary mt-4" (click)="openCreate()">
+              <span class="material-symbols-outlined text-[18px]">add</span>
+              Crear el primer consentimiento
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="space-y-2.5">
+          @for (consent of consents(); track consent.id) {
+            <article class="rounded-xl border border-outline-soft/50 bg-surface-lowest transition hover:border-primary/40 hover:shadow-sm">
+              <button
+                type="button"
+                class="flex w-full items-start gap-3 p-3.5 text-left"
+                (click)="openDetail(consent)"
+              >
+                <span
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                  [class]="statusClass(consent.status)"
+                >
+                  <span class="material-symbols-outlined text-[20px]">{{ statusIcon(consent.status) }}</span>
+                </span>
+
+                <span class="min-w-0 flex-1">
+                  <span class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[12px] font-semibold text-ink">{{ consent.title }}</span>
+                    <span class="pill" [class]="statusClass(consent.status)">
+                      {{ consent.status_display }}
+                    </span>
+                    @if (consent.review_status === 'DRAFT') {
+                      <span class="pill bg-amber-soft text-amber-dark">BORRADOR</span>
+                    }
+                  </span>
+
+                  <span class="mt-0.5 block text-[10px] text-muted">
+                    {{ consent.template_name }}
+                    @if (consent.procedure_type) {
+                      · {{ consent.procedure_type }}
+                    }
+                    · v{{ consent.version }}
+                  </span>
+
+                  <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted">
+                    <span class="inline-flex items-center gap-1">
+                      <span class="material-symbols-outlined text-[13px] text-primary">calendar_today</span>
+                      {{ consent.created_at | dateTime }}
+                    </span>
+                    @if (consent.signed_at) {
+                      <span class="inline-flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[13px] text-mint-dark">verified</span>
+                        {{ consent.signed_at | dateTime }}
+                      </span>
+                    }
+                    @if (consent.has_signature_image) {
+                      <span class="inline-flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[13px] text-primary">draw</span>
+                        Firma en pantalla
+                      </span>
+                    }
+                    @if (consent.has_scanned_document) {
+                      <span class="inline-flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[13px] text-primary">scanner</span>
+                        Escaneo
+                      </span>
+                    }
+                    @if (consent.witness_name) {
+                      <span class="inline-flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[13px] text-primary">group</span>
+                        Testigo: {{ consent.witness_name }}
+                      </span>
+                    }
+                  </span>
+
+                  @if (consent.signed_by_name) {
+                    <span class="mt-1 block text-[10px] text-muted">
+                      Firmado por <span class="font-semibold text-ink">{{ consent.signed_by_name }}</span>
+                      ({{ consent.signer_relationship_display }})
+                    </span>
+                  }
+
+                  @if (consent.status === 'VOID' && consent.void_reason) {
+                    <span class="mt-1 block text-[10px] font-medium text-coral-dark">
+                      Anulado: {{ consent.void_reason }}
+                    </span>
+                  }
+                </span>
+
+                <span class="material-symbols-outlined mt-1 shrink-0 text-[18px] text-outline">
+                  chevron_right
+                </span>
+              </button>
+            </article>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>
+
+@if (modal(); as state) {
+  @if (state.type === 'create') {
+    <app-consent-create-modal
+      [patient]="patient()"
+      [canEdit]="canEdit()"
+      (closed)="closeModal()"
+      (created)="onCreated($event)"
+    />
+  } @else if (selected(); as consent) {
+    @if (state.type === 'detail') {
+      <app-consent-detail-modal
+        [consent]="consent"
+        [canEdit]="canEdit()"
+        [isAdmin]="isAdmin()"
+        (closed)="closeModal()"
+        (signRequested)="onSignRequested($event)"
+        (attachRequested)="onAttachRequested($event)"
+        (voidRequested)="onVoidRequested($event)"
+        (deleted)="onDeleted($event)"
+      />
+    } @else if (state.type === 'void') {
+      <app-consent-void-modal
+        [consent]="consent"
+        (closed)="closeModal()"
+        (voided)="onVoided($event)"
+      />
+    } @else {
+      <app-consent-sign-modal
+        [consent]="consent"
+        [mode]="state.type === 'attach' ? 'attach' : 'sign'"
+        (closed)="closeModal()"
+        (signed)="onSigned($event)"
+      />
+    }
+  }
+}

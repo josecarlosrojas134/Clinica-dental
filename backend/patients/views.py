@@ -1,6 +1,7 @@
 from rest_framework import filters, viewsets
 
 from accounts.models import Clinic
+from accounts.scoping import user_clinic_id
 
 from .models import Patient
 from .serializers import PatientSerializer
@@ -15,6 +16,10 @@ class PatientViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = Patient.objects.select_related("clinic").all()
+
+        clinic_id = user_clinic_id(self.request.user)
+        if clinic_id is not None:
+            queryset = queryset.filter(clinic_id=clinic_id)
 
         is_active = self.request.query_params.get("is_active")
         if is_active in {"true", "1"}:

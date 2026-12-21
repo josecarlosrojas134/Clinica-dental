@@ -1,17 +1,44 @@
 from datetime import timedelta
 from decimal import Decimal
+from io import BytesIO
 
+from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
+from PIL import Image, ImageDraw
 
 from accounts.models import Clinic, Professional, User
 from billing.models import Budget, BudgetItem, Installment, LabOrder, Payment
 from catalog.models import Treatment
-from clinical.models import ClinicalNote
+from clinical.consent_defaults import DEFAULT_CONSENT_TEMPLATES, render_consent_body
+from clinical.consent_seed import ensure_default_consent_templates
+from clinical.models import ClinicalNote, ConsentTemplate, MedicalHistory, PatientConsent
 from imaging.demo import create_demo_radiographs
 from patients.models import Patient
 from scheduling.models import Appointment
+
+
+def build_demo_signature_png():
+    image = Image.new("RGBA", (520, 160), (255, 255, 255, 0))
+    draw = ImageDraw.Draw(image)
+    points = [
+        (40, 110),
+        (80, 60),
+        (120, 120),
+        (160, 55),
+        (200, 105),
+        (240, 70),
+        (300, 115),
+        (360, 75),
+        (420, 105),
+        (470, 80),
+    ]
+    draw.line(points, fill=(11, 28, 48, 255), width=4, joint="curve")
+    draw.line([(60, 138), (460, 138)], fill=(109, 122, 119, 180), width=1)
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
 
 TREATMENTS = [
     {
@@ -137,6 +164,7 @@ class Command(BaseCommand):
         )
         admin.full_name = "Dra. Sofía Jenkins"
         admin.role = User.Role.ADMIN
+        admin.clinic = clinic
         admin.is_staff = True
         admin.is_superuser = True
         admin.set_password("DentiCare2026!")
@@ -152,6 +180,7 @@ class Command(BaseCommand):
         )
         reception.full_name = "Marcela Quiroz"
         reception.role = User.Role.RECEPTION
+        reception.clinic = clinic
         reception.set_password("DentiCare2026!")
         reception.save()
 
@@ -349,6 +378,116 @@ class Command(BaseCommand):
             is_demo=True,
         )
 
+        # Historia clínica demo
+        MedicalHistory.objects.update_or_create(
+            patient=patient,
+            defaults={
+                "clinic": clinic,
+                "blood_type": MedicalHistory.BloodType.O_POS,
+                "emergency_contact_name": "Rosa Morán (madre)",
+                "emergency_contact_phone": "+591 707 88990",
+                "chief_complaint": "Dolor espontáneo en pieza 16 de dos semanas de evolución.",
+                "current_illness": (
+                    "Paciente de 32 años refiere dolor nocturno moderado en pieza 16. "
+                    "Sin fiebre ni aumento de volumen facial."
+                ),
+                "personal_pathological_history": (
+                    "Sin antecedentes sistémicos relevantes. Niega diabetes e hipertensión."
+                ),
+                "family_history": "Padre con hipertensión arterial.",
+                "surgical_history": "Apendicectomía en 2015.",
+                "medications": "Ibuprofeno 400 mg solo si presenta dolor.",
+                "allergies": "Niega alergias medicamentosas conocidas.",
+                "habits": "No fuma. Consumo ocasional de bebidas azucaradas.",
+                "blood_pressure": "110/70",
+                "heart_rate": 74,
+                "respiratory_rate": 18,
+                "temperature": Decimal("36.5"),
+                "oxygen_saturation": 98,
+                "weight_kg": Decimal("58.0"),
+                "height_cm": Decimal("164.0"),
+                "observations": (
+                    "Requiere profilaxis antibiótica según protocolo si se indica cirugía. "
+                    "Estado de ansiedad leve frente a procedimientos odontológicos."
+                ),
+                "created_by": admin,
+                "updated_by": admin,
+                "is_demo": True,
+            },
+        )
+
+        # Plantillas base de consentimientos (borradores)
+        ensure_default_consent_templates(clinic, created_by=admin)
+
+        # Consentimientos demo
+        demo_consents = PatientConsent.objects.filter(is_demo=True)
+        for consent in demo_consents:
+            if consent.signature_image:
+                consent.signature_image.delete(save=False)
+            if consent.scanned_document:
+                consent.scanned_document.delete(save=False)
+        demo_consents.delete()
+
+        endo_template = ConsentTemplate.objects.filter(
+            clinic=clinic, code="endodoncia"
+        ).first()
+        if endo_template:
+            signed_at = timezone.now() - timedelta(days=12)
+            consent = PatientConsent(
+                clinic=clinic,
+                patient=patient,
+                template=endo_template,
+                template_code=endo_template.code,
+                template_name=endo_template.name,
+                title=endo_template.title,
+                procedure_type=endo_template.procedure_type,
+                body_snapshot=render_consent_body(
+                    endo_template.body, patient, endo_template, admin.full_name, clinic
+                ),
+                version=endo_template.version,
+                review_status=endo_template.review_status,
+                requires_witness=endo_template.requires_witness,
+                status=PatientConsent.Status.SIGNED,
+                signature_method=PatientConsent.SignatureMethod.PAD,
+                signer_relationship=PatientConsent.SignerRelationship.SELF,
+                signed_by_name=patient.full_name,
+                signer_document_number=patient.document_number,
+                signed_at=signed_at,
+                notes="Consentimiento demo firmado en pantalla.",
+                created_by=admin,
+                signed_recorded_by=admin,
+                is_demo=True,
+            )
+            consent.signature_image.save(
+                "firma-demo.png", ContentFile(build_demo_signature_png()), save=True
+            )
+
+        general_template = ConsentTemplate.objects.filter(
+            clinic=clinic, code="general"
+        ).first()
+        if general_template:
+            PatientConsent.objects.create(
+                clinic=clinic,
+                patient=patient,
+                template=general_template,
+                template_code=general_template.code,
+                template_name=general_template.name,
+                title=general_template.title,
+                procedure_type=general_template.procedure_type,
+                body_snapshot=render_consent_body(
+                    general_template.body, patient, general_template, admin.full_name, clinic
+                ),
+                version=general_template.version,
+                review_status=general_template.review_status,
+                requires_witness=general_template.requires_witness,
+                status=PatientConsent.Status.PENDING,
+                signature_method=PatientConsent.SignatureMethod.NONE,
+                signer_relationship=PatientConsent.SignerRelationship.SELF,
+                notes="Pendiente de firma en recepción.",
+                created_by=admin,
+                is_demo=True,
+            )
+
         Appointment.objects.filter(is_demo=True).delete()
         base_day = timezone.localtime().replace(hour=9, minute=0, second=0, microsecond=0)
         demo_appointments = [
@@ -402,6 +541,11 @@ class Command(BaseCommand):
         self.stdout.write(f"  Presupuesto: {budget.code} · total Bs {budget.total:,.2f} · saldo Bs {budget.balance:,.2f}")
         self.stdout.write(f"  Radiografías demo: {len(radiographs)} estudios de {patient.full_name}")
         self.stdout.write("  Notas clínicas demo: 2 notas de evolución")
+        self.stdout.write("  Historia clínica demo: 1 registro de Valentina Silva Morán")
+        self.stdout.write(
+            f"  Consentimientos demo: 2 (1 firmado, 1 pendiente) · "
+            f"plantillas base: {len(DEFAULT_CONSENT_TEMPLATES)} borradores"
+        )
         self.stdout.write(f"  Citas demo: {len(demo_appointments)} en la agenda")
         self.stdout.write("  Login administrador: admin@denticare.bo / DentiCare2026!")
         self.stdout.write("  Login recepción:     recepcion@denticare.bo / DentiCare2026!")
