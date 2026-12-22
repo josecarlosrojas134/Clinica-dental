@@ -1,6 +1,8 @@
 # DentiCare Pro — Clínica Dental San Lucas (Cochabamba)
 
-Sistema de gestión para clínica odontológica. Esta entrega implementa de punta a punta las pantallas **Presupuestos y Pagos Clínicos**, **Pacientes**, **Agenda de Citas**, **Radiografías & Archivos** y la **Evolución clínica con dictado por voz** sobre una base real de Django + PostgreSQL y una interfaz Angular fiel al diseño de referencia.
+Sistema de gestión para clínica odontológica. Esta entrega implementa de punta a punta las pantallas **Presupuestos y Pagos Clínicos**, **Pacientes**, **Agenda de Citas**, **Radiografías & Archivos**, la **Evolución clínica con dictado por voz** y la **Ficha clínica con historia y consentimientos informados** sobre una base real de Django + PostgreSQL y una interfaz Angular fiel al diseño de referencia.
+
+> **Últimos cambios:** ver [`docs/CAMBIOS.md`](docs/CAMBIOS.md).
 
 ## Stack
 
@@ -21,6 +23,12 @@ Sistema de gestión para clínica odontológica. Esta entrega implementa de punt
   - Convenio / seguro con porcentaje de descuento (por ejemplo Caja Petrolera de Salud).
   - Alertas de alergias y notas médicas visibles en la ficha.
   - Validación de C.I. duplicado por clínica, activación/desactivación y acceso directo a WhatsApp.
+- Módulo **Ficha clínica del paciente** (`/pacientes/:id/ficha`):
+  - Historia clínica: antecedentes, alergias, medicación, condiciones, notas y contacto de emergencia.
+  - Consentimientos informados: plantillas base (BORRADOR), creación desde plantilla, firma en pantalla o adjunto escaneado/PDF, detalle, descarga y anulación.
+  - Notas de evolución clínica integradas en la misma ficha.
+  - Permisos por rol: odontólogo/admin edita y firma; recepción consulta y adjunta escaneos a pendientes.
+  - Archivos de firma/documento almacenados en almacenamiento privado, servidos solo con autenticación.
 - Módulo **Agenda de Citas**:
   - Vista de día con línea de tiempo de 07:00 a 21:00; clic en una hora libre para agendar.
   - Vista de semana con tarjetas compactas por día y acceso rápido a nueva cita.
@@ -293,6 +301,11 @@ Base URL: `http://127.0.0.1:8000/api/` · autenticación JWT `Authorization: Bea
 | Estadísticas | `/api/radiographs/stats/` | `GET` |
 | Notas clínicas | `/api/clinical-notes/`, `/api/clinical-notes/{id}/` | CRUD |
 | Dictado por voz | `/api/clinical-notes/dictate/` | `POST` |
+| Historia clínica | `/api/patients/{id}/medical-history/` | `GET`, `PUT`, `PATCH` |
+| Plantillas consentimiento | `/api/consent-templates/`, `/api/consent-templates/{id}/` | `GET` |
+| Consentimientos | `/api/patient-consents/`, `/api/patient-consents/{id}/` | `GET`, `POST` |
+| Firma/anulación consentimiento | `/api/patient-consents/{id}/sign/`, `/attach-document/`, `/void/` | `POST` |
+| Archivos privados consentimiento | `/api/patient-consents/{id}/signature/`, `/document/` | `GET` (autenticado) |
 | Media | `/media/radiographs/...`, `/media/clinical_notes/...` | `GET` |
 | Admin | `/admin/` | Interfaz web |
 
@@ -304,23 +317,27 @@ Raíz navegable de la API: `http://127.0.0.1:8000/api/` (con token).
 ```
 clinica odontologica/
 ├─ backend/
-│  ├─ accounts/        # usuarios, clínicas, profesionales, JWT
+│  ├─ accounts/        # usuarios, clínicas, profesionales, JWT y scoping por clínica/rol
 │  ├─ patients/        # pacientes
 │  ├─ scheduling/      # agenda de citas y validación de solapamientos
 │  ├─ catalog/         # catálogo de tratamientos
 │  ├─ billing/         # presupuestos, ítems, cuotas, pagos, laboratorio
 │  ├─ imaging/         # radiografías, archivos, demo con Pillow, estadísticas
-│  ├─ clinical/        # notas clínicas, dictado y transcripción local con Whisper
+│  ├─ clinical/        # notas clínicas, dictado Whisper, historia clínica y consentimientos
 │  ├─ config/          # settings y rutas
-│  ├─ media/           # archivos subidos (radiografías demo incluidas)
+│  ├─ media/           # archivos públicos de demo/desarrollo (radiografías)
+│  ├─ private_media/   # archivos clínicos privados (firmas/documentos de consentimiento)
 │  ├─ requirements.txt
 │  └─ manage.py
 ├─ frontend/
 │  ├─ src/app/core/    # modelos, API, auth, formato, toasts
 │  ├─ src/app/layout/  # shell, sidebar y topbar
-│  └─ src/app/features # login, presupuesto, pacientes, agenda, radiografías y placeholders
+│  └─ src/app/features # login, presupuesto, pacientes, ficha clínica, agenda, radiografías y placeholders
 ├─ docs/
-│  └─ API.md           # especificación completa de la API
+│  ├─ API.md           # especificación completa de la API
+│  ├─ CAMBIOS.md       # resumen de cambios realizados
+│  ├─ QA-REGRESION.md  # informe de regresión QA
+│  └─ REQUISITOS.md    # requisitos funcionales/no funcionales
 └─ scripts/            # arranque/parada de base de datos y servidores
 ```
 
@@ -338,7 +355,7 @@ clinica odontologica/
 
 ### Backend
 
-El backend incluye 54 pruebas: 8 de pacientes (alta con clínica automática, autenticación, C.I. duplicado por clínica, mismo documento en otra clínica, descuento 0–100, filtro por estado, búsqueda y edición parcial), 12 de agenda (creación, autor/clínica, solapamiento por profesional y por paciente, citas contiguas y canceladas, duración, filtros, búsqueda, cambio de estado y borrado), 9 de facturación (totales, autenticación, alta de procedimientos, cambio de estado y validaciones de pagos), 5 de limpieza de datos demo (simulación, borrado selectivo, nota por ID y protección de datos reales), 9 de imagenología (subida, formatos, límite de 20 MB, pieza FDI, filtros, estadísticas, borrado físico del archivo y autenticación) y 11 de notas clínicas (creación manual, título automático, dictado con transcripción simulada, validaciones, filtros, edición y borrado físico del audio):
+El backend incluye 80 pruebas: pacientes (alta con clínica automática, autenticación, C.I. duplicado por clínica, mismo documento en otra clínica, descuento 0–100, filtro por estado, búsqueda y edición parcial), agenda (creación, autor/clínica, solapamiento por profesional y por paciente, citas contiguas y canceladas, duración, filtros, búsqueda, cambio de estado y borrado), facturación (totales, autenticación, alta de procedimientos, cambio de estado y validaciones de pagos), limpieza de datos demo (simulación, borrado selectivo, nota por ID y protección de datos reales), imagenología (subida, formatos, límite de 20 MB, pieza FDI, filtros, estadísticas, borrado físico del archivo y autenticación), notas clínicas (creación manual, título automático, dictado con transcripción simulada, validaciones, filtros, edición y borrado físico del audio) e historia clínica/consentimientos (permisos por rol, aislamiento por clínica, firma pad, adjunto escaneado privado, anulación y descargas autenticadas).
 
 ```powershell
 cd backend
@@ -354,6 +371,9 @@ Comandos útiles:
 .\.venv\Scripts\python.exe manage.py test billing
 .\.venv\Scripts\python.exe manage.py test imaging
 .\.venv\Scripts\python.exe manage.py test clinical
+
+# Solo historia clínica y consentimientos
+.\.venv\Scripts\python.exe manage.py test clinical.tests_clinical_record
 
 # Una clase o un método concreto
 .\.venv\Scripts\python.exe manage.py test imaging.tests.ImagingApiTests
@@ -375,7 +395,7 @@ cd frontend
 npm test -- --watch=false
 ```
 
-Angular usa Vitest + jsdom. Hay 19 pruebas: el spec base `src/app/app.spec.ts` verifica que la aplicación se cree y renderice el `router-outlet` y el contenedor de toasts; `clinical-notes.component.spec.ts` cubre la carga de notas, el estado vacío, el alta manual, la edición, la eliminación con confirmación y el manejo de errores de la API; `agenda.utils.spec.ts` valida el cálculo de semana, suma de días, horas de la agenda y formato de fecha/hora sin desfase de zona horaria.
+Angular usa Vitest + jsdom. Hay 92 pruebas (12 archivos): incluye el spec base de la app, utilidades de agenda, notas clínicas y las pantallas de ficha clínica (historia médica, consentimientos, modales de crear/firmar/detalle/anular, firma en pad y utilidades).
 
 ### Verificación manual
 
@@ -390,3 +410,5 @@ Angular usa Vitest + jsdom. Hay 19 pruebas: el spec base `src/app/app.spec.ts` v
 ## Próximas pantallas
 
 La intención es continuar replicando los diseños de Stitch. Quedan el **Dashboard General**, la **Configuración & Roles**, el **odontograma FDI** y el **reporte de ingresos**. El visor DICOM con Cornerstone.js queda planificado para una iteración posterior.
+
+Pendientes técnicos prioritarios (ver `docs/QA-REGRESION.md`): aplicar roles/aislamiento por clínica en todos los módulos, proteger descargas de medios clínicos, limitar intentos de login, evitar doble reserva de citas por concurrencia y completar auditoría/idempotencia.
